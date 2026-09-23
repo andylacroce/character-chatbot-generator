@@ -1,6 +1,7 @@
 /**
  * Formats an ISO timestamp as a friendly relative time (e.g. "a few minutes ago", "yesterday").
- * Shared by ResumeBotDropdown (last-updated on a saved character) and the /admin stats page
+ * Mirrored in packages/shared (used by mobile) until web migrates onto that package; change both
+ * together. Used here by HistoryPage (last-updated on a saved character) and the /admin stats page
  * (when the aggregate stats were generated).
  */
 export function formatRelativeTime(iso: string): string {
