@@ -137,9 +137,23 @@ function shuffled<T>(items: T[]): T[] {
  *                         type: string
  *                       category:
  *                         type: string
- *                         enum: [history, mythology, literature, folklore, religion, other]
+ *                         enum: [history, mythology, literature, folklore, religion]
  *                 hasMore:
  *                   type: boolean
+ *                 character:
+ *                   type: object
+ *                   nullable: true
+ *                   description: >
+ *                     Returned instead of `characters`/`hasMore` when `name` is present; null
+ *                     when there is no match (or no database).
+ *                   properties:
+ *                     name:
+ *                       type: string
+ *                     avatarUrl:
+ *                       type: string
+ *                     category:
+ *                       type: string
+ *                       enum: [history, mythology, literature, folklore, religion]
  *       429:
  *         description: Rate limit exceeded
  *       500:

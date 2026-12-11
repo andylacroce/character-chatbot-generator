@@ -112,13 +112,22 @@ function logReplyDeclined(requestId: string | string[], err: ClaudeRefusalError)
  *                   The human user's preferred name, used to personalize the character's
  *                   greeting. For a signed-in user, the server's own stored value (see
  *                   /user-profile) takes precedence over this once one is set.
+ *               isIntro:
+ *                 type: boolean
+ *                 default: false
+ *                 description: >
+ *                   Marks the client's hidden "introduce yourself" prompt, so a signed-in
+ *                   user's saved character doesn't persist it as a user turn.
  *     responses:
  *       200:
  *         description: >
  *           JSON reply (default), or a text/event-stream of
  *           `data: {"chunk": string, "done": false}` frames followed by a final
  *           `data: {"reply": string, "audioFileUrl": string, "done": true}` frame
- *           when `stream: true`.
+ *           when `stream: true`. A stream that fails after it has started stays a 200 and ends
+ *           with `data: {"error": string, "done": true}` instead (an empty reply, "Temporarily
+ *           unavailable" for the spend cap, `code: "reply_declined"` for a refusal, or
+ *           "Streaming failed"); discard any chunks already received.
  *         content:
  *           application/json:
  *             schema:
