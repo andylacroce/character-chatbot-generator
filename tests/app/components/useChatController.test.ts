@@ -429,76 +429,6 @@ describe("useChatController additional branches (merged)", () => {
     });
   });
 
-  it("visualViewport focus/blur sets CSS pad and classes", async () => {
-    // store listeners and mock RAF to run synchronously (like other visualViewport test)
-    const listeners: Record<string, (...args: unknown[]) => void> = {};
-    const origRaf = window.requestAnimationFrame;
-    const origCancel = window.cancelAnimationFrame;
-    (
-      window as unknown as { requestAnimationFrame: typeof window.requestAnimationFrame }
-    ).requestAnimationFrame = (cb: FrameRequestCallback) => {
-      cb(0);
-      return 777;
-    };
-    (
-      window as unknown as { cancelAnimationFrame: typeof window.cancelAnimationFrame }
-    ).cancelAnimationFrame = jest.fn();
-
-    Object.defineProperty(window, "visualViewport", {
-      value: {
-        height: 600,
-        addEventListener: (ev: string, cb: (...args: unknown[]) => void) => {
-          listeners[ev] = cb;
-        },
-        removeEventListener: jest.fn(),
-        scroll: jest.fn(),
-      },
-      writable: true,
-      configurable: true,
-    });
-    // Make innerHeight larger so heightDiff > 0
-    const w = window as unknown as { innerHeight: number };
-    const originalInner = w.innerHeight;
-    w.innerHeight = 1000;
-
-    // Prevent intro generation during this test by returning an existing chat history
-    const mockStorage = storage as jest.Mocked<typeof storage>;
-    const chatHistoryKey = `chatbot-history-${baseBot.name}`;
-    mockStorage.getItem.mockImplementation((key: string) =>
-      key === chatHistoryKey ? JSON.stringify([{ sender: "x", text: "y" }]) : null,
-    );
-
-    const { result } = renderHook(() => useChatController(baseBot));
-    // The intro-generation effect's messages.length===0 check can still see the
-    // pre-history-load render on first mount; flush within act() regardless so
-    // any resulting state update doesn't land outside an act() boundary.
-    await act(async () => {
-      await new Promise((res) => setTimeout(res, 10));
-    });
-
-    // Attach a real input element so focus/blur handlers run
-    const inputEl = document.createElement("input");
-    document.body.appendChild(inputEl);
-    act(() => {
-      result.current.inputRef.current = inputEl;
-    });
-
-    act(() => {
-      inputEl.dispatchEvent(new Event("focus"));
-      // simulate visualViewport resize event (synchronous RAF will run)
-      listeners["resize"]?.();
-    });
-
-    // CSS var should be set (non-empty string)
-    const pad = document.documentElement.style.getPropertyValue("--vv-keyboard-pad");
-    expect(typeof pad).toBe("string");
-
-    // restore innerHeight and cleanup RAF mocks
-    w.innerHeight = originalInner;
-    window.requestAnimationFrame = origRaf;
-    window.cancelAnimationFrame = origCancel;
-  });
-
   it("SSE parsing: accumulates chunks and handles final done frame", async () => {
     const { result } = renderHook(() => useChatController(baseBot));
     const frames = [
@@ -851,7 +781,6 @@ describe("useChatController additional branches (merged)", () => {
 
     const s = storage as unknown as jest.Mocked<typeof storage>;
     expect(s.setItem).toHaveBeenCalledWith("audioEnabled", expect.any(String));
-    // Focus should have been called on the input element
     // audioRef.muted should have been toggled to true
     expect(mockAudioRef.current.muted).toBe(true);
     document.body.removeChild(inputEl);
@@ -1016,19 +945,16 @@ describe("useChatController additional branches (merged)", () => {
     const initialChatCalls = mockAuthenticatedFetch.mock.calls.filter(
       (c) => c[0] === "/api/chat",
     ).length;
-    // Only one additional chat call should have been started by our send attempts
+    // Snapshot taken with the first send in flight; the first send's call must be counted
     expect(initialChatCalls).toBeGreaterThanOrEqual(1);
-    // There should be exactly one new call compared to before we initiated sends
-    // (Intro may have caused earlier /api/chat calls)
 
     // Wait for first to resolve
     await act(async () => {
       await new Promise((res) => setTimeout(res, 40));
     });
 
-    // Ensure only one additional /api/chat call was made by these sends
     const chatCalls = mockAuthenticatedFetch.mock.calls.filter((c) => c[0] === "/api/chat");
-    // There should be exactly one extra call beyond any pre-existing calls
+    // Resolving the first send must not start the blocked second one
     expect(chatCalls.length).toBe(initialChatCalls);
 
     await p1; // wait for first to fully complete

@@ -40,6 +40,10 @@ import { logEvent, sanitizeLogMeta } from "../../../../utils/logger";
  *                 showOnLeaderboard: { type: boolean }
  *                 eligible: { type: boolean }
  *                 name: { type: string, nullable: true }
+ *       429:
+ *         description: Rate limit exceeded
+ *       500:
+ *         description: Failed to load setting
  *   post:
  *     summary: Submit a moderated name or leave the public leaderboard
  *     tags: [Game]
