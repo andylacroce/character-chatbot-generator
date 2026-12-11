@@ -124,7 +124,7 @@ function speak(game: ServerGame, state: GameState, text: string) {
  *                 guessWhoToken: { type: string, description: 'Returned (under the game''s own wire name) when the token changed: a correct guess, or a tolerated wrong guess' }
  *                 gameToken: { type: string, description: 'Same, for "guess-who-next"' }
  *       400:
- *         description: Missing message, or invalid/expired round token
+ *         description: Missing or too-long message or history, or invalid/expired round token
  *       409:
  *         description: A guess already used this token's turn (a replay)
  *       404:

@@ -175,7 +175,7 @@ const initializeServerLogger = () => {
       return;
     }
 
-    // Use require directly - we've already verified it exists via type check above
+    // Use require directly - we've already verified it exists via the runtime typeof check above
     const requireFn = require as (id: string) => WinstonLike;
     const winston = requireFn("winston");
 
