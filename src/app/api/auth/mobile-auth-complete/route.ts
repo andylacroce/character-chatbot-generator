@@ -14,8 +14,11 @@
  */
 
 import type { NextRequest } from "next/server";
-import { getToken, encode } from "next-auth/jwt";
-import { verifyMobileAuthState } from "../../../../utils/account/mobileAuthState";
+import { getToken } from "next-auth/jwt";
+import {
+  signMobileAuthCode,
+  verifyMobileAuthState,
+} from "../../../../utils/account/mobileAuthState";
 import { logEvent, sanitizeLogMeta } from "../../../../utils/logger";
 import { withRoute } from "../../../../utils/server/withRoute";
 
@@ -41,7 +44,7 @@ function redirectTo(redirectUri: string, params: Record<string, string>): Respon
  *     summary: Finish the mobile sign-in bridge
  *     description: >
  *       Reads the web session the sign-in just created and redirects (302) back into the
- *       app's redirect URI with a bearer `token`, or with an `error` (`not_signed_in`,
+ *       app's redirect URI with a one-time `code`, or with an `error` (`not_signed_in`,
  *       `server_misconfigured`) when no session exists.
  *     tags: [Auth]
  *     parameters:
@@ -53,7 +56,7 @@ function redirectTo(redirectUri: string, params: Record<string, string>): Respon
  *           type: string
  *     responses:
  *       302:
- *         description: Redirect into the app with a token or an error
+ *         description: Redirect into the app with a code or an error
  *       400:
  *         description: Missing, invalid or expired state
  *       429:
@@ -69,7 +72,7 @@ export const GET = withRoute(LIMIT, async (req: NextRequest) => {
     logEvent("info", "mobile_auth_complete_invalid_state", "Rejected invalid/expired state");
     return new Response("Your sign-in link has expired. Please try again.", { status: 400 });
   }
-  const { redirectUri } = verifiedState;
+  const { redirectUri, challenge } = verifiedState;
 
   const nextAuthSecret = process.env.NEXTAUTH_SECRET;
   if (!nextAuthSecret) {
@@ -89,16 +92,14 @@ export const GET = withRoute(LIMIT, async (req: NextRequest) => {
     return redirectTo(redirectUri, { error: "not_signed_in" });
   }
 
-  const bearerToken = await encode({
-    token: {
-      sub: sessionToken.sub,
-      email: typeof sessionToken.email === "string" ? sessionToken.email : null,
-      name: typeof sessionToken.name === "string" ? sessionToken.name : null,
-    },
-    secret: nextAuthSecret,
+  const code = await signMobileAuthCode({
+    sub: sessionToken.sub,
+    email: typeof sessionToken.email === "string" ? sessionToken.email : null,
+    name: typeof sessionToken.name === "string" ? sessionToken.name : null,
+    challenge,
   });
 
   logEvent("info", "mobile_auth_complete", "Mobile sign-in succeeded", sanitizeLogMeta({}));
 
-  return redirectTo(redirectUri, { token: bearerToken });
+  return redirectTo(redirectUri, { code });
 });

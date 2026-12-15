@@ -9,10 +9,16 @@
  * real bearer session token even if one were replayed in the wrong place.
  */
 
+import { randomUUID } from "crypto";
 import { encode, decode } from "next-auth/jwt";
 
 const STATE_SALT = "mobile-auth-state";
 const STATE_MAX_AGE_SECONDS = 5 * 60;
+const CODE_SALT = "mobile-auth-code";
+const CODE_MAX_AGE_SECONDS = 60;
+
+/** A PKCE S256 code challenge: base64url of a SHA-256 digest, 43 characters, no padding. */
+export const CODE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 /** The signing secret; throws when unset so state is never signed with an empty key. */
 function stateSecret(): string {
@@ -21,20 +27,20 @@ function stateSecret(): string {
   return secret;
 }
 
-/** Signs a short-lived (5 min) state token carrying the app's own redirect URI. */
-export async function signMobileAuthState(redirectUri: string): Promise<string> {
+/** Signs a short-lived (5 min) state token carrying the app's redirect URI and PKCE challenge. */
+export async function signMobileAuthState(redirectUri: string, challenge: string): Promise<string> {
   return encode({
-    token: { redirectUri },
+    token: { redirectUri, challenge },
     secret: stateSecret(),
     salt: STATE_SALT,
     maxAge: STATE_MAX_AGE_SECONDS,
   });
 }
 
-/** Verifies a state token, returning its redirectUri, or null if invalid/expired/tampered. */
+/** Verifies a state token, returning its redirectUri and challenge, or null if invalid/expired/tampered. */
 export async function verifyMobileAuthState(
   state: string,
-): Promise<{ redirectUri: string } | null> {
+): Promise<{ redirectUri: string; challenge: string } | null> {
   try {
     const payload = await decode({
       token: state,
@@ -42,7 +48,46 @@ export async function verifyMobileAuthState(
       salt: STATE_SALT,
     });
     const redirectUri = payload?.redirectUri;
-    return typeof redirectUri === "string" ? { redirectUri } : null;
+    const challenge = payload?.challenge;
+    return typeof redirectUri === "string" &&
+      typeof challenge === "string" &&
+      CODE_CHALLENGE_PATTERN.test(challenge)
+      ? { redirectUri, challenge }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The identity and PKCE challenge a one-time authorization code carries. */
+export interface MobileAuthCodeClaims {
+  sub: string;
+  email: string | null;
+  name: string | null;
+  challenge: string;
+}
+
+/** Mints a short-lived (60 s) authorization code, under its own salt so it is not a state token. */
+export async function signMobileAuthCode(claims: MobileAuthCodeClaims): Promise<string> {
+  return encode({
+    token: { ...claims, jti: randomUUID() },
+    secret: stateSecret(),
+    salt: CODE_SALT,
+    maxAge: CODE_MAX_AGE_SECONDS,
+  });
+}
+
+/** Verifies an authorization code, returning its claims, or null if invalid/expired/tampered. */
+export async function verifyMobileAuthCode(code: string): Promise<MobileAuthCodeClaims | null> {
+  try {
+    const payload = await decode({ token: code, secret: stateSecret(), salt: CODE_SALT });
+    if (typeof payload?.sub !== "string" || typeof payload.challenge !== "string") return null;
+    return {
+      sub: payload.sub,
+      email: typeof payload.email === "string" ? payload.email : null,
+      name: typeof payload.name === "string" ? payload.name : null,
+      challenge: payload.challenge,
+    };
   } catch {
     return null;
   }

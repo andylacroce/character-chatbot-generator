@@ -44,11 +44,12 @@ components are written natively, never shared with the DOM app.
   changing. Env vars: `EXPO_PUBLIC_API_BASE_URL` and `EXPO_PUBLIC_API_SECRET` (create `apps/mobile/.env`; it is gitignored and there is no `.env.example`; run `npm start` from `apps/mobile`).
 - **Sign-in is a backend-mediated browser bridge**, since Auth.js's cookie session doesn't fit a
   mobile client and Expo Go has no native Google Sign-In. `src/auth.ts`'s `signIn()` opens
-  `GET /api/auth/mobile-auth-start?redirect_uri=...` via `expo-web-browser`
+  `GET /api/auth/mobile-auth-start` (with a PKCE challenge) via `expo-web-browser`
   (`app.json`'s scheme `character-chatbot-mobile`), which lands on the backend's own
   `/auth/signin` page (Google or email). NextAuth's ordinary callbacks finish, then
-  `mobile-auth-complete.ts` mints a bearer JWT (same shape as the web cookie; `getSessionUserId`
-  reads either) back into the app. The token lives in memory and `expo-secure-store`
+  `mobile-auth-complete.ts` redirects back into the app with a short-lived one-time code, which
+  `signIn()` redeems with its PKCE verifier at `POST /api/auth/mobile-token` for a bearer JWT (same shape
+  as the web cookie; `getSessionUserId` reads either). Old app builds without PKCE are rejected. The token lives in memory and `expo-secure-store`
   (`src/authToken.ts`, split from `auth.ts` to avoid a cycle with `api.ts`) and is attached as
   `Authorization: Bearer`. `GET /api/auth/mobile-session` resolves it to `{ email, name }`.
   **Email-path limitation:** it only auto-completes if the magic link is tapped on the same

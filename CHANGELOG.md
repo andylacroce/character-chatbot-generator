@@ -2,6 +2,10 @@
 
 This changelog reads as curated highlights of what shipped and why, not an exhaustive commit-by-commit log — routine dependency bumps, formatting/lint fixes, and small iterative churn are omitted or collapsed. Dates are calendar dates commits landed. Starting 2026-09-22, a git tag (`vX.Y.Z`, matching `package.json`) marks each shipped entry below — see CLAUDE.md's "Versioning" section for the convention. Entries before that date predate tagging and have none.
 
+## v0.33.2 - 2026-12-15 - Safer mobile sign-in
+
+- Mobile sign-in now uses PKCE with a short-lived code exchange, so the session token no longer travels in a URL. This is a breaking change for old mobile builds: update the app to sign in.
+
 ## v0.33.1 - 2026-12-15 - Shared character-creation helpers
 
 - The fail-open validation result and the random-character name pick now live once in the shared package instead of separately in the web and mobile apps. No behavior change.
