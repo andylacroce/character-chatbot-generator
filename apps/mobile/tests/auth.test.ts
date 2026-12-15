@@ -1,5 +1,15 @@
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
+import { isRunningInExpoGo } from "expo";
+
+jest.mock("expo", () => ({
+  ...jest.requireActual("expo"),
+  isRunningInExpoGo: jest.fn(() => false),
+}));
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: { expoConfig: { hostUri: "10.0.0.39:8081" } },
+}));
 
 jest.mock("expo-crypto", () => ({
   getRandomBytes: jest.fn((n: number) => new Uint8Array(n).map((_, i) => i * 7)),
@@ -105,6 +115,18 @@ describe("auth", () => {
           "character-chatbot-mobile://auth",
         )}&code_challenge=ab-_cd&code_challenge_method=S256`,
         "character-chatbot-mobile://auth",
+      );
+    });
+
+    it("returns through Expo Go's exp://<dev host>/--/auth URL, not the app's own scheme", async () => {
+      (isRunningInExpoGo as jest.Mock).mockReturnValueOnce(true);
+      (WebBrowser.openAuthSessionAsync as jest.Mock).mockResolvedValueOnce({ type: "cancel" });
+
+      await signIn();
+
+      expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(
+        expect.stringContaining(encodeURIComponent("exp://10.0.0.39:8081/--/auth")),
+        "exp://10.0.0.39:8081/--/auth",
       );
     });
 

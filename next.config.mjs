@@ -36,6 +36,8 @@ const contentSecurityPolicy = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Dev only: lets a phone or emulator load `next dev` over the LAN (comma-separated hosts).
+  allowedDevOrigins: (process.env.DEV_ORIGINS ?? "").split(",").filter(Boolean),
   serverExternalPackages: ["winston"],
   // packages/shared ships raw TS source (no build step) — Next transpiles it
   // directly via SWC, same as Metro's zero-config workspace transpilation on
