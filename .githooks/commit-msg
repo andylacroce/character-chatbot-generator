@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+node "$(git rev-parse --show-toplevel)/scripts/check-session-links.cjs" "$1"
