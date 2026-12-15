@@ -13,6 +13,18 @@ export function formatChatHistory(messages: ChatMessage[], botName: string): str
     .map((m) => (m.sender === botName ? `Bot: ${m.text}` : `User: ${m.text}`));
 }
 
+/** Plain-text transcript for a native share sheet (web downloads server-rendered HTML instead). */
+export function formatTranscriptText(
+  messages: ChatMessage[],
+  botName: string,
+  userName?: string,
+): string {
+  const lines = messages.map(
+    (m) => `${m.sender === botName ? botName : userName || "Me"}: ${m.text}`,
+  );
+  return [`Conversation with ${botName}`, ...lines].join("\n\n");
+}
+
 /** Keeps only well-formed turns from untrusted input (local storage, `/api/messages`); anything else yields []. */
 export function parseChatMessages(raw: unknown): ChatMessage[] {
   if (!Array.isArray(raw)) return [];

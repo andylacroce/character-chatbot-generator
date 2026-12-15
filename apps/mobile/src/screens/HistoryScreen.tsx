@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   ActivityIndicator,
   Alert,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,12 +13,13 @@ import {
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  CLEAR_HISTORY_CONFIRM,
-  DELETE_CHAT_CONFIRM,
   displayCharacterName,
   formatRelativeTime,
   persistedBotToBot,
+  savedChatConfirm,
+  useSavedChats,
   type PersistedBot,
+  type SavedChatsTransport,
   type ThemeColors,
 } from "character-chatbot-shared";
 import { deleteSavedChats, getPersistedBots } from "../api";
@@ -31,6 +33,11 @@ type Props = NativeStackScreenProps<RootStackParamList, "History">;
 
 const serif = Platform.select({ ios: "Georgia", android: "serif", default: "serif" });
 
+const transport: SavedChatsTransport = {
+  list: getPersistedBots,
+  remove: async (id) => void (await deleteSavedChats(id)),
+};
+
 /**
  * A signed-in user's saved characters (GET /api/bots), each resumable into its chat.
  * Mirrors the web app's /history page (HistoryPage.tsx); broken out of CreatorScreen so
@@ -41,37 +48,21 @@ export default function HistoryScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const auth = useAuth();
-  const [bots, setBots] = useState<PersistedBot[] | null>(null);
+  const { bots, refreshing, refresh, remove } = useSavedChats({
+    signedIn: auth.status === "signedIn",
+    transport,
+    clearLocal: (bot) => clearLocalChats(bot?.name),
+  });
 
-  useEffect(() => {
-    if (auth.status !== "signedIn") return;
-    getPersistedBots()
-      .then(setBots)
-      .catch(() => setBots([]));
-  }, [auth.status]);
-
-  /** Confirms, then deletes one chat (`bot`) or all of them, server first, then locally. */
+  /** Confirms, then deletes one chat (`bot`) or all of them. */
   const confirmDelete = (bot?: PersistedBot) => {
-    const copy = bot
-      ? {
-          ...DELETE_CHAT_CONFIRM,
-          title: DELETE_CHAT_CONFIRM.title.replace("{name}", displayCharacterName(bot.name)),
-        }
-      : CLEAR_HISTORY_CONFIRM;
+    const copy = savedChatConfirm(bot);
     Alert.alert(copy.title, copy.body, [
       { text: copy.cancelLabel, style: "cancel" },
       {
         text: copy.confirmLabel,
         style: "destructive",
-        onPress: async () => {
-          try {
-            await deleteSavedChats(bot?.id);
-            await clearLocalChats(bot?.name);
-            setBots((prev) => (bot ? (prev ?? []).filter((b) => b.id !== bot.id) : []));
-          } catch {
-            Alert.alert(copy.errorMessage);
-          }
-        },
+        onPress: () => void remove(bot).catch(() => Alert.alert(copy.errorMessage)),
       },
     ]);
   };
@@ -110,7 +101,19 @@ export default function HistoryScreen({ navigation }: Props) {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView
+      testID="history-scroll"
+      contentContainerStyle={styles.scroll}
+      refreshControl={
+        auth.status === "signedIn" ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+            colors={[colors.secondary]}
+          />
+        ) : undefined
+      }
+    >
       {body}
       {bots && bots.length > 0 ? (
         <Pressable style={styles.clearButton} onPress={() => confirmDelete()}>

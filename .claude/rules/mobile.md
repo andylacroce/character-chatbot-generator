@@ -81,6 +81,13 @@ components are written natively, never shared with the DOM app.
   `splash-icon.png`, and the `android-icon-*` set are rendered from it (regenerate if it changes).
 - **Web preview (`npx expo start --web`) is dev-only,** for layout and navigation; real network
   calls hit `proxy.ts`'s CORS wall by design.
+- **Transcript is a share sheet, not a file:** web downloads server-rendered HTML; mobile's Chat header
+  has a share icon that hands `formatTranscriptText` (shared) to React Native's `Share`. The account
+  modal also links the web privacy policy (`/privacy`).
+- **Long-press copies a message** (`expo-clipboard`, bundled in Expo Go, plus a haptic tick); the
+  web equivalent is native text selection. The Past chats list is the shared `useSavedChats` hook
+  (load, delete one or all, refresh) behind both web's `HistoryPage` and `HistoryScreen`, which adds
+  pull-to-refresh. Web's `/characters/[slug]` page is SEO-only; mobile's Wall lightbox covers it.
 - **No voice input on mobile** (declined 2026-09-27; see "Voice input" above).
 - **Still to do for store release:** privacy policy listing (can point at the web site), Play
   Console listing, EAS signing config, internal testing track.

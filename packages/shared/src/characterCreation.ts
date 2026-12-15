@@ -163,3 +163,6 @@ export async function generateCharacter(
     skipPersistence,
   };
 }
+
+/** Fallback when picking a random character fails on either platform. */
+export const DEFAULT_RANDOM_NAME = "Sherlock Holmes";

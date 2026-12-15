@@ -1,5 +1,5 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { Alert, Linking } from "react-native";
 import AccountModal from "../../src/components/AccountModal";
 import { ThemeProvider } from "../../src/ThemeContext";
 import type { UserNameContext } from "../../src/useUserName";
@@ -224,5 +224,13 @@ describe("AccountModal", () => {
     expect(deleteAccount).toHaveBeenCalled();
     expect(await findByText("Couldn't delete your account. Please try again.")).toBeTruthy();
     alertSpy.mockRestore();
+  });
+
+  it("opens the web privacy policy, signed in or not", async () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue();
+    const { getByText } = await renderModal();
+    await fireEvent.press(getByText("Privacy policy"));
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/\/privacy$/));
+    open.mockRestore();
   });
 });

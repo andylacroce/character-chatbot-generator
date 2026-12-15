@@ -1,3 +1,5 @@
+import { Share } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useMemo, useState, type ReactElement } from "react";
@@ -361,5 +363,53 @@ describe("ChatScreen", () => {
     await fireEvent.press(utils.getAllByText(bot.name)[0]);
     // The open lightbox adds one more caption with the character's name.
     expect(utils.getAllByText(bot.name)).toHaveLength(before + 1);
+  });
+
+  /** Renders the screen plus its header's right side, the way the navigator would. */
+  async function renderWithHeaderRight() {
+    function Harness() {
+      const [options, setOptions] = useState<{ headerRight?: () => ReactElement }>({});
+      const navigation = useMemo(() => ({ setOptions, navigate: jest.fn() }), []);
+      return (
+        <>
+          {options.headerRight?.()}
+          <ChatScreen navigation={navigation as never} route={{ params: { bot } } as never} />
+        </>
+      );
+    }
+    return render(withProviders(<Harness />));
+  }
+
+  it("shares the transcript as text from the header, once there is something to share", async () => {
+    const share = jest
+      .spyOn(Share, "share")
+      .mockResolvedValue({ action: "dismissedAction", activityType: undefined });
+    (loadChatHistory as jest.Mock).mockResolvedValue(existingHistory);
+    mockedUseUserName.mockReturnValue({ name: "Sam" });
+
+    const utils = await renderWithHeaderRight();
+    await utils.findByText("hello");
+    await fireEvent.press(utils.getByLabelText("Share transcript"));
+
+    expect(share).toHaveBeenCalledWith({
+      title: `Conversation with ${bot.name}`,
+      message: `Conversation with ${bot.name}\n\nSam: hi\n\n${bot.name}: hello`,
+    });
+    share.mockRestore();
+  });
+
+  it("hides the share button while the chat is empty", async () => {
+    mockedSend.mockReturnValue(new Promise(() => {}));
+    const utils = await renderWithHeaderRight();
+    expect(utils.queryByLabelText("Share transcript")).toBeNull();
+  });
+
+  it("copies a message to the clipboard on long press", async () => {
+    (loadChatHistory as jest.Mock).mockResolvedValue(existingHistory);
+    const { findByText } = await renderScreen();
+
+    await fireEvent(await findByText("hello"), "longPress");
+
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith("hello");
   });
 });

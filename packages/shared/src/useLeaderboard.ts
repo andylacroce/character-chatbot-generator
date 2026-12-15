@@ -47,6 +47,10 @@ export interface LeaderboardClaimTransport {
   save(request: LeaderboardSettingsRequest): Promise<LeaderboardSettingsResponse>;
 }
 
+/** Public leaderboard name length bounds (the server re-validates). */
+export const LEADERBOARD_NAME_MIN = 2;
+export const LEADERBOARD_NAME_MAX = 30;
+
 /**
  * The top-ten name claim. `visible` is false unless this account or device owns a top-ten
  * score; the server re-checks eligibility and moderates the name on every save.

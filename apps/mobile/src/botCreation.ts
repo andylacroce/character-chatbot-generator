@@ -1,4 +1,9 @@
-import type { Bot, CharacterValidationResult, CreationTransport } from "character-chatbot-shared";
+import {
+  DEFAULT_RANDOM_NAME,
+  type Bot,
+  type CharacterValidationResult,
+  type CreationTransport,
+} from "character-chatbot-shared";
 import {
   generateAvatar,
   generatePersonality,
@@ -34,7 +39,7 @@ export const mobileTransport: CreationTransport = {
     try {
       return (await getRandomCharacter()).name;
     } catch {
-      return "Sherlock Holmes";
+      return DEFAULT_RANDOM_NAME;
     }
   },
   generatePersonality: (req) => generatePersonality(req).catch(() => null),

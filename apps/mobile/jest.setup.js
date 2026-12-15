@@ -35,6 +35,8 @@ jest.mock("expo-linking", () => ({
   parse: jest.fn((url) => ({ queryParams: {} })),
 }));
 
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve()) }));
+
 // expo-audio's hooks aren't native-module-backed the way plain expo-* modules are (they're
 // exported directly from the JS entrypoint), so jest-expo's automatic native mocking doesn't
 // reach them — stub the pieces ChatScreen actually calls.
