@@ -15,6 +15,7 @@ npm run format                # prettier --write . (excludes *.md — markdownli
 npm run format:check           # prettier --check .
 npm run type-check               # tsc --noEmit
 npm run docs:code                 # typedoc -> docs-generated/ (gitignored); see "Code documentation standard"
+npm run docs:check                    # docs drift: env vars, links, backticked paths, npm script names
 npm run check                      # fast inner loop: lint + type-check + jest --onlyChanged (not a substitute for ci)
 npm run test                       # jest
 npm run test:watch
@@ -24,7 +25,7 @@ npm run analyze                      # ANALYZE=true next build (bundle analysis)
 npm run sim:games                    # LLM-vs-game simulator (scripts/simulate-games.ts); spends real Anthropic tokens, see "Game simulator"
 npm run docs:api                      # regenerate public/openapi.json from @swagger JSDoc comments; runs automatically before dev/build
 npm run db:check                       # read-only check that schema.ts matches the live DB; runs automatically before dev and as part of ci
-npm run ci                             # preflight (fails on stale npm ci / missing Playwright Chromium; never installs) && format (auto-fix) && lint --max-warnings=0 && lint:md && type-check && mobile ci && shared tests && db:check && docs:code && test:coverage && build && e2e — run this before considering work done
+npm run ci                             # preflight (fails on stale npm ci / missing Playwright Chromium; never installs) && format (auto-fix) && lint --max-warnings=0 && lint:md && type-check && mobile ci && shared tests && db:check && docs:code && docs:check && test:coverage && build && e2e — run this before considering work done
 ```
 
 Run a single test file: `npx jest tests/api/chat.test.ts`. Run tests matching a name: `npx jest -t "some test description"`.
@@ -45,6 +46,18 @@ Coverage is enforced globally at 80% in `jest.config.cjs`.
   in `package.json`. Jest's setup and node-module mocks live in `tests/` (`tests/setup.js`,
   `tests/__mocks__/`). There is no PostCSS config (Next's default already runs autoprefixer).
   The GCP key is never a file: it's inline JSON in `GOOGLE_APPLICATION_CREDENTIALS_JSON`.
+
+## If you change X, update Y
+
+| Change | Update |
+| --- | --- |
+| Env var | `docs/configuration.md` + `.env.example` |
+| API route | JSDoc `@swagger` block + `docs/` API docs |
+| Feature | `docs/features.md` |
+| npm script | `README.md` + CLAUDE.md Commands |
+| Security posture | CLAUDE.md Security posture |
+
+`npm run docs:check` (part of `npm run ci`) catches undocumented env vars, broken links, missing paths and unknown npm scripts.
 
 ## Versioning
 
