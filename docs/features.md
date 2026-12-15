@@ -35,7 +35,7 @@ Avatar generation is capped at **5 requests per minute per IP** because image ge
 
 Multi-layered protection for all API endpoints:
 
-- **Origin Validation**: Automatic authentication for localhost, Vercel production, and preview deployments
+- **Origin Validation**: Allows first-party browser requests from localhost, Vercel production, and preview deployments (CSRF protection, not authentication; other callers need `x-api-key`)
 - **API Key Authentication**: External origins require valid `x-api-key` header matching `API_SECRET`
 - **Route Protection**: All `/api/*` endpoints pass through `src/proxy.ts`
 - **Request Logging**: Failed authentication attempts logged for monitoring
@@ -97,7 +97,7 @@ See `.claude/rules/account.md` for the full phase-by-phase design notes.
 
 ## Character Wall (`/characters`)
 
-A public gallery of every character portrait the app has ever generated — no sign-in
+A public gallery of generated character portraits (copyright-flagged ones excluded) — no sign-in
 required. It reads from the same global `avatar_cache` table described in
 [Account Persistence](#account-persistence-optional) above, so a name only ever needs to be
 generated once for it to show up here for everyone.
@@ -146,7 +146,7 @@ until the player loses or gives up.
   escalating clues about itself. Questions and guesses use the same chat box. One wrong guess is
   forgiven; a second ends the run. A correct guess reveals the portrait and name, and Continue
   starts a new mystery character.
-- **Guess Who's Next (`/guess-who-next`)**: the conversation mode. The player chats with
+- **Guess Who's Next (`/guess-who-next`)**: the relay mode. The player chats with
   a visible, named character who is thinking of somebody else. Questions and guesses use
   the same chat box. One wrong guess is forgiven; a second ends the run. A correct answer
   promotes the hidden figure to the next conversation partner.

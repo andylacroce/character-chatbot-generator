@@ -68,7 +68,7 @@ These are not removed features; they are current decisions that newcomers often 
   so the per-route rate limiter is the accepted cost ceiling.
 - **Feature folders under `src/utils/` and `src/app/components/` (2026-11-09).** Both were flat (50+ files
   each) and hard to navigate. Files moved into `chat/`, `character/`, `game/`, `account/`, `admin/`,
-  `common/` (components) and `claude/`, `chat/`, `avatar/`, `moderation/`, `game/`, `account/`, `server/`
+  `common/` (components) and `claude/`, `chat/`, `avatar/`, `moderation/`, `game/`, `account/`, `admin/`, `server/`
   (utils). Cross-cutting helpers (`api`, `logger`, `storage`, `environment`, ...) stay at the top level.
   CSS modules stay in one flat `components/styles/` folder. `tests/` was not reorganized.
 - **Large server files split the same way (2026-11-09).** The remaining 350-480 line files (`chat.ts`,

@@ -40,7 +40,7 @@ const LIMIT = {
  *     description: >
  *       401 if not signed in, 403 if signed in but not an admin (see ADMIN_EMAILS).
  *       Never reachable from a Vercel Preview deployment's sign-in stub, regardless of
- *       email — see src/utils/account/isAdmin.ts.
+ *       email.
  *     tags: [Admin]
  *     parameters:
  *       - in: query

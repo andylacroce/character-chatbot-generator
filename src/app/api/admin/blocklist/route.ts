@@ -76,8 +76,7 @@ const LIMIT = {
  *                 enum: [copyright, content]
  *                 description: >
  *                   Defaults to "content" (abusive name, or a living person with
- *                   serious real-world legal risk) if omitted — see
- *                   src/db/schema.ts's character_blocklist doc comment.
+ *                   serious real-world legal risk) if omitted.
  *     responses:
  *       200:
  *         description: Added
