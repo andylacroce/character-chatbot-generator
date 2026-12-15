@@ -45,6 +45,9 @@ jobs:
       - name: Build code reference (TypeDoc)
         run: npm run docs:code
 
+      - name: Docs drift check
+        run: npm run docs:check
+
   test:
     name: Test with coverage
     runs-on: ubuntu-latest
