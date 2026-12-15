@@ -13,7 +13,10 @@ jest.mock("../../../../src/utils/logger", () => ({
 }));
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { isAllowedRedirectUri } from "../../../../src/utils/account/mobileAuthState";
+import {
+  isAllowedRedirectUri,
+  signMobileAuthState,
+} from "../../../../src/utils/account/mobileAuthState";
 import * as route from "../../../../src/app/api/auth/mobile-auth-start/route";
 const handler = asHandler(route);
 
@@ -49,8 +52,10 @@ describe("isAllowedRedirectUri", () => {
   });
 });
 
+const CHALLENGE = "A".repeat(43);
+
 describe("mobile-auth-start handler", () => {
-  function run(redirectUri: unknown) {
+  function run(redirectUri: unknown, challenge: unknown = CHALLENGE, method: unknown = "S256") {
     const res = {
       status: jest.fn().mockReturnThis(),
       send: jest.fn(),
@@ -61,7 +66,11 @@ describe("mobile-auth-start handler", () => {
     return (handler as (req: NextApiRequest, res: NextApiResponse) => Promise<void>)(
       {
         method: "GET",
-        query: { redirect_uri: redirectUri },
+        query: {
+          redirect_uri: redirectUri,
+          code_challenge: challenge,
+          code_challenge_method: method,
+        },
         headers: {},
       } as unknown as NextApiRequest,
       res,
@@ -75,6 +84,23 @@ describe("mobile-auth-start handler", () => {
 
   it("rejects a foreign host with a 400 and never starts sign-in", async () => {
     const res = await run("exp://attacker.com/--/auth");
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.redirect).not.toHaveBeenCalled();
+  });
+
+  it("puts the challenge in the signed state", async () => {
+    await run("character-chatbot-mobile://auth");
+    expect(signMobileAuthState).toHaveBeenCalledWith("character-chatbot-mobile://auth", CHALLENGE);
+  });
+
+  it.each([
+    ["empty challenge", "", "S256"],
+    ["short challenge", "abc", "S256"],
+    ["padded challenge", `${"A".repeat(42)}=`, "S256"],
+    ["plain method", CHALLENGE, "plain"],
+    ["empty method", CHALLENGE, ""],
+  ])("rejects a %s with a 400 and never starts sign-in", async (_n, challenge, method) => {
+    const res = await run("character-chatbot-mobile://auth", challenge, method);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.redirect).not.toHaveBeenCalled();
   });
