@@ -233,6 +233,13 @@ export const POST = withRoute(LIMIT, async (req: NextRequest) => {
     return Response.json({ error: "Invalid avatar" }, { status: 400 });
   }
 
+  if (
+    (gender != null && (typeof gender !== "string" || gender.length > 20)) ||
+    (voiceConfig != null && JSON.stringify(voiceConfig).length > 2000)
+  ) {
+    return Response.json({ error: "Invalid voice settings" }, { status: 400 });
+  }
+
   try {
     await getDb()
       .insert(bots)

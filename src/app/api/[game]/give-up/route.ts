@@ -75,6 +75,11 @@ export const POST = gameRoute({ endpoint: "give-up", max: 10 }, async (game, req
   // The answer is about to be revealed, so end the run: its tokens stay decryptable and
   // must not be able to score a guess at what the player was just told.
   const identity = scoringIdentity(req, state, await getSessionUserId(req));
+  // A token issued to a player must be given up by that player: otherwise anyone holding it
+  // could learn the answer without ending the run, then score a guess at it.
+  if (!identity && (state.issuedForUserId || state.issuedForGuestId)) {
+    return Response.json({ error: "This game belongs to another player." }, { status: 403 });
+  }
   if (identity && state.runId) await markRunEnded(game, identity, state.runId, state.streak);
 
   logEvent(

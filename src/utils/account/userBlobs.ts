@@ -49,7 +49,13 @@ async function deleteUserChatLogs(userId: string, token: string): Promise<number
 export function isBlobAvatarUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
-    return parsed.hostname.endsWith(BLOB_HOST_SUFFIX) && parsed.pathname.startsWith("/avatars/");
+    return (
+      parsed.protocol === "https:" &&
+      !parsed.search &&
+      !parsed.hash &&
+      parsed.hostname.endsWith(BLOB_HOST_SUFFIX) &&
+      parsed.pathname.startsWith("/avatars/")
+    );
   } catch {
     return false;
   }

@@ -165,7 +165,12 @@ export const GET = withRoute(LIMIT, async (req: NextRequest) => {
       found = !!normalizedAudioFilePath || !!normalizedLocalFilePath;
       // No need to regenerate audio
     } else {
-      // .txt missing or does not match, regenerate audio and update .txt
+      // .txt missing or does not match, regenerate audio and update .txt. Synthesis spends
+      // money, and proxy.ts lets origin-less GETs through, so refuse browser fetches
+      // initiated by another site (e.g. an <audio> tag on a third-party page).
+      if (req.headers.get("sec-fetch-site") === "cross-site") {
+        return Response.json({ error: "Forbidden" }, { status: 403 });
+      }
       try {
         logEvent(
           "info",
