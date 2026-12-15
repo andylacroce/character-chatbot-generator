@@ -9,7 +9,7 @@
  * confirmation; the matching local chat data goes with it.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { FaTrashAlt } from "react-icons/fa";
@@ -24,59 +24,55 @@ import type { PersistedBot } from "../character/BotCreator";
 import { useAccountMenu } from "./useAccountMenu";
 import styles from "../styles/History.module.css";
 import {
-  CLEAR_HISTORY_CONFIRM,
-  DELETE_CHAT_CONFIRM,
   chatStorageKeys,
   displayCharacterName,
   isChatHistoryStorageKey,
+  savedChatConfirm,
+  useSavedChats,
+  type SavedChatsTransport,
 } from "character-chatbot-shared";
 
-/** Deletes saved chats server-side (one by id, or all), throwing on failure. */
-async function deleteSavedChats(id?: string) {
-  const url = id ? `/api/bots?id=${encodeURIComponent(id)}` : "/api/bots";
-  const res = await authenticatedFetch(url, { method: "DELETE" });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+/** Request side of the shared saved-chats hook. */
+const transport: SavedChatsTransport = {
+  async list() {
+    const data = await (await authenticatedFetch("/api/bots")).json();
+    return Array.isArray(data?.bots) ? data.bots : [];
+  },
+  async remove(id) {
+    const url = id ? `/api/bots?id=${encodeURIComponent(id)}` : "/api/bots";
+    const res = await authenticatedFetch(url, { method: "DELETE" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  },
+};
+
+/** Drops this browser's copy of one chat (or every chat). */
+function clearLocal(bot?: PersistedBot) {
+  if (!bot) return removeItemsWhere(isChatHistoryStorageKey);
+  chatStorageKeys(bot.name).forEach(removeItem);
+  if (getValidBotFromStorage()?.name === bot.name) clearStoredBot();
 }
 
 /** Full-page list of the signed-in user's saved characters. */
 export default function HistoryPage() {
   const { status } = useSession();
   const { menuItems, modals, requestSignIn } = useAccountMenu();
-  const [bots, setBots] = useState<PersistedBot[] | null>(null);
+  const { bots, remove } = useSavedChats({
+    signedIn: status === "authenticated",
+    transport,
+    clearLocal,
+  });
   const [pendingDelete, setPendingDelete] = useState<PersistedBot | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   const deleteOne = async () => {
-    const bot = pendingDelete!;
-    await deleteSavedChats(bot.id);
-    chatStorageKeys(bot.name).forEach(removeItem);
-    if (getValidBotFromStorage()?.name === bot.name) clearStoredBot();
-    setBots((prev) => prev?.filter((b) => b.id !== bot.id) ?? prev);
+    await remove(pendingDelete!);
     setPendingDelete(null);
   };
 
   const clearAll = async () => {
-    await deleteSavedChats();
-    removeItemsWhere(isChatHistoryStorageKey);
-    setBots([]);
+    await remove();
     setConfirmClearAll(false);
   };
-
-  useEffect(() => {
-    if (status !== "authenticated") return;
-    let mounted = true;
-    authenticatedFetch("/api/bots")
-      .then((res) => res.json())
-      .then((data) => {
-        if (mounted) setBots(Array.isArray(data?.bots) ? data.bots : []);
-      })
-      .catch(() => {
-        if (mounted) setBots([]);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [status]);
 
   let body: React.ReactNode;
   if (status === "loading" || (status === "authenticated" && !bots)) {
@@ -143,19 +139,13 @@ export default function HistoryPage() {
       </main>
       <ConfirmDialog
         show={pendingDelete !== null}
-        copy={{
-          ...DELETE_CHAT_CONFIRM,
-          title: DELETE_CHAT_CONFIRM.title.replace(
-            "{name}",
-            pendingDelete ? displayCharacterName(pendingDelete.name) : "",
-          ),
-        }}
+        copy={savedChatConfirm(pendingDelete ?? undefined)}
         onConfirm={deleteOne}
         onClose={() => setPendingDelete(null)}
       />
       <ConfirmDialog
         show={confirmClearAll}
-        copy={CLEAR_HISTORY_CONFIRM}
+        copy={savedChatConfirm()}
         onConfirm={clearAll}
         onClose={() => setConfirmClearAll(false)}
       />

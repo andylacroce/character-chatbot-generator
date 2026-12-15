@@ -12,6 +12,8 @@ import {
   View,
 } from "react-native";
 import { useHeaderHeight } from "@react-navigation/elements";
+import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { displayCharacterName, REPORT_COPY, type ThemeColors } from "character-chatbot-shared";
@@ -19,6 +21,12 @@ import { useTheme } from "../ThemeContext";
 import type { ReplyAudio } from "../useReplyAudio";
 import Avatar from "./Avatar";
 import ReportModal, { type ReportTarget } from "./ReportModal";
+
+/** Long-press copy: the clipboard write plus a haptic tick (Android 13+ shows its own "Copied" toast). */
+function copyText(text: string) {
+  void Clipboard.setStringAsync(text);
+  void Haptics.selectionAsync();
+}
 
 /** A transcript entry. `avatarUrl` pins a past speaker's portrait (the game changes speakers). */
 export type ChatViewMessage = {
@@ -142,7 +150,9 @@ export default function ChatView({
             return (
               <View style={[rowStyle, styles.userBlock]}>
                 <Text style={[styles.senderLabel, styles.userSenderLabel]}>{userName}</Text>
-                <Text style={styles.userText}>{item.text}</Text>
+                <Text style={styles.userText} onLongPress={() => copyText(item.text)}>
+                  {item.text}
+                </Text>
               </View>
             );
           }
@@ -184,7 +194,9 @@ export default function ChatView({
                 </Pressable>
               </View>
               <View style={styles.quote}>
-                <Text style={styles.botText}>{item.text}</Text>
+                <Text style={styles.botText} onLongPress={() => copyText(item.text)}>
+                  {item.text}
+                </Text>
               </View>
             </View>
           );

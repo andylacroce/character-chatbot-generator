@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -11,6 +12,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ACCOUNT_DELETE_CONFIRM, type ThemeColors } from "character-chatbot-shared";
+import { API_BASE_URL } from "../api";
 import { useTheme } from "../ThemeContext";
 import { useAuth } from "../AuthContext";
 import type { UserNameContext } from "../useUserName";
@@ -140,6 +142,14 @@ export default function AccountModal({ visible, onClose, userNameCtx, onOpenHist
               <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
             </Pressable>
           ) : null}
+
+          <Pressable
+            style={styles.nameRow}
+            onPress={() => void Linking.openURL(`${API_BASE_URL}/privacy`)}
+          >
+            <Text style={styles.nameRowLabel}>Privacy policy</Text>
+            <Ionicons name="open-outline" size={16} color={colors.textSecondary} />
+          </Pressable>
 
           {status === "signedIn" ? (
             <Pressable style={styles.nameRow} onPress={handleDeleteAccount}>
