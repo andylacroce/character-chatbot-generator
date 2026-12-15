@@ -5,6 +5,7 @@ import {
   type CreationLogger,
   type CreationStep,
   type CreationTransport,
+  DEFAULT_RANDOM_NAME,
 } from "character-chatbot-shared";
 import { api_getVoiceConfigForCharacter } from "../chat/api_getVoiceConfigForCharacter";
 import { authenticatedFetch } from "../../../utils/api";
@@ -13,8 +14,6 @@ import { logEvent, sanitizeLogMeta } from "../../../utils/logger";
 import { persistVoiceConfig } from "../../../utils/chat/voiceConfigPersistence";
 import type { CharacterValidationResult } from "../../../utils/moderation/validateCharacter";
 import type { UserNameContext } from "../account/useUserName";
-
-const DEFAULT_RANDOM_NAME = "Sherlock Holmes";
 
 /** POSTs JSON, resolving the parsed body on success or null on a non-2xx reply. */
 async function postJsonOrNull<T>(url: string, body: unknown): Promise<T | null> {

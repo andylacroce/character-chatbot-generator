@@ -13,6 +13,8 @@ import {
   type GameDefinition,
   type LeaderboardClaimTransport,
   type LeaderboardSettingsResponse,
+  LEADERBOARD_NAME_MAX,
+  LEADERBOARD_NAME_MIN,
 } from "character-chatbot-shared";
 import { authenticatedFetch } from "../../../utils/api";
 import styles from "../styles/Leaderboard.module.css";
@@ -78,8 +80,8 @@ export default function LeaderboardClaim({
           id="leaderboard-name"
           value={claim.name}
           onChange={(event) => claim.setName(event.target.value)}
-          minLength={2}
-          maxLength={30}
+          minLength={LEADERBOARD_NAME_MIN}
+          maxLength={LEADERBOARD_NAME_MAX}
           required
           autoComplete="off"
         />

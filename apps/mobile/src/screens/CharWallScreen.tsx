@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -21,6 +21,7 @@ import {
   type CharsGroup,
   type CharsSort,
   type ThemeColors,
+  useCharsPages,
 } from "character-chatbot-shared";
 import { getChars, resolveApiUrl } from "../api";
 import { mobileTransport, persistBotIfSignedIn } from "../botCreation";
@@ -33,6 +34,9 @@ import ReportModal, { type ReportTarget } from "../components/ReportModal";
 type Props = NativeStackScreenProps<RootStackParamList, "CharWall">;
 
 const PAGE_SIZE = 30;
+
+const fetchPage = (offset: number, sort: CharsSort, group: CharsGroup) =>
+  getChars(PAGE_SIZE, offset, sort, group);
 const COLUMNS = 3;
 const serif = Platform.select({ ios: "Georgia", android: "serif", default: "serif" });
 
@@ -60,77 +64,25 @@ function chunk<T>(items: T[], size: number): T[][] {
 export default function CharWallScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const [characters, setCharacters] = useState<CharacterEntry[]>([]);
-  const [initialLoad, setInitialLoad] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState(false);
+  const [sortBy, setSortBy] = useState<CharsSort>("newest");
+  const [groupBy, setGroupBy] = useState<CharsGroup>("none");
+  const { characters, initialLoad, loadingMore, error, loadMore, reset } = useCharsPages({
+    sort: sortBy,
+    group: groupBy,
+    fetchPage,
+  });
   const [selected, setSelected] = useState<CharacterEntry | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
-  const [sortBy, setSortBy] = useState<CharsSort>("newest");
-  const [groupBy, setGroupBy] = useState<CharsGroup>("none");
   const [expandedGroups, setExpandedGroups] = useState<Set<CharacterCategory>>(() => new Set());
-  const offsetRef = useRef(0);
-  const loadingRef = useRef(false);
-  // A ref, not state: loadMore's identity must stay stable regardless of hasMore so the
-  // reset effect below and onEndReached always call the latest version, not a stale closure.
-  const hasMoreRef = useRef(true);
-  const queryVersionRef = useRef(0);
 
-  // Takes sort/group as explicit params rather than closing over sortBy/groupBy state: a
-  // control change needs to fetch with the *new* value immediately, before React has
-  // re-rendered with it, and reading state directly in an effect keyed on that same state
-  // would mean calling setState synchronously inside an effect body (flagged by
-  // react-hooks/set-state-in-effect) — see resetAndLoad below, which is called straight
-  // from each control's own onPress instead.
-  const loadMore = useCallback(async (reset: boolean, sort: CharsSort, group: CharsGroup) => {
-    if (loadingRef.current || (!reset && !hasMoreRef.current)) return;
-    const queryVersion = queryVersionRef.current;
-    const offset = reset ? 0 : offsetRef.current;
-    loadingRef.current = true;
-    setLoadingMore(true);
-    try {
-      const data = await getChars(PAGE_SIZE, offset, sort, group);
-      if (queryVersion !== queryVersionRef.current) return;
-      const page = data.characters;
-      setCharacters((prev) => (reset ? page : [...prev, ...page]));
-      offsetRef.current = offset + page.length;
-      hasMoreRef.current = data.hasMore;
-    } catch {
-      if (queryVersion !== queryVersionRef.current) return;
-      setError(true);
-      hasMoreRef.current = false;
-    } finally {
-      if (queryVersion !== queryVersionRef.current) return;
-      loadingRef.current = false;
-      setLoadingMore(false);
-      setInitialLoad(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadMore(true, sortBy, groupBy);
-    // Intentionally once on mount — resetAndLoad below handles every later sort/group change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Re-fetches from the start for a sort/group change. Called directly from the control's
-  // own onPress (an event handler, not an effect), so the fetch uses the new value right
-  // away rather than waiting for a re-render. A version counter discards any still-in-flight
-  // response from the control state that was just replaced.
+  // Called from each control's own onPress: clears the list now; the new sort/group re-fetches.
   const resetAndLoad = (nextSort: CharsSort, nextGroup: CharsGroup) => {
-    queryVersionRef.current += 1;
-    loadingRef.current = false;
-    hasMoreRef.current = true;
-    offsetRef.current = 0;
-    setCharacters([]);
-    setError(false);
-    setInitialLoad(true);
+    reset();
     setSortBy(nextSort);
     setGroupBy(nextGroup);
     setExpandedGroups(new Set());
-    void loadMore(true, nextSort, nextGroup);
   };
 
   const handleChatWith = async () => {
@@ -256,7 +208,7 @@ export default function CharWallScreen({ navigation }: Props) {
           sections={sections}
           keyExtractor={(row, index) => `${row[0]?.name ?? "row"}-${index}`}
           contentContainerStyle={styles.grid}
-          onEndReached={() => loadMore(false, sortBy, groupBy)}
+          onEndReached={() => void loadMore()}
           onEndReachedThreshold={0.5}
           stickySectionHeadersEnabled={false}
           renderSectionHeader={({ section }) =>

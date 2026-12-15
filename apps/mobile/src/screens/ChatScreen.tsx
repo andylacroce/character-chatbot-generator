@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { Pressable, Share, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import {
+  formatTranscriptText,
   getReplayAudioUrl,
   useChatSession,
   type Bot,
@@ -15,6 +18,9 @@ import type { RootStackParamList } from "../navigation/types";
 import { useAuth } from "../AuthContext";
 import { useUserName } from "../useUserName";
 import { useReplyAudio } from "../useReplyAudio";
+import { useTheme } from "../ThemeContext";
+import AccountHeaderButton from "../components/AccountHeaderButton";
+import DarkModeButton from "../components/DarkModeButton";
 import ChatView from "../components/ChatView";
 import CharacterHeaderTitle from "../components/CharacterHeaderTitle";
 import PortraitLightbox from "../components/PortraitLightbox";
@@ -57,6 +63,7 @@ const log: ChatLogger = (level, event, message, meta) =>
 export default function ChatScreen({ route, navigation }: Props) {
   const { bot } = route.params;
   const auth = useAuth();
+  const { colors } = useTheme();
   const userNameCtx = useUserName();
   const userName = userNameCtx.name || "Me";
   const audio = useReplyAudio();
@@ -74,6 +81,17 @@ export default function ChatScreen({ route, navigation }: Props) {
     onBotRefreshed: (refreshed) => void saveRefreshedBot(refreshed),
   });
 
+  const hasMessages = chat.messages.length > 0;
+  const shareTranscript = () =>
+    void Share.share({
+      title: `Conversation with ${bot.name}`,
+      message: formatTranscriptText(
+        chat.messages,
+        bot.name,
+        userName !== "Me" ? userName : undefined,
+      ),
+    });
+
   // Set here rather than statically in App.tsx so it can share this screen's lightbox state.
   useEffect(() => {
     navigation.setOptions({
@@ -84,8 +102,27 @@ export default function ChatScreen({ route, navigation }: Props) {
           onPress={() => setLightboxOpen(true)}
         />
       ),
+      // Native counterpart of web's "Download Transcript": the system share sheet.
+      headerRight: () => (
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          {hasMessages ? (
+            <Pressable
+              onPress={shareTranscript}
+              hitSlop={8}
+              style={{ padding: 6 }}
+              accessibilityLabel="Share transcript"
+            >
+              <Ionicons name="share-outline" size={21} color={colors.text} />
+            </Pressable>
+          ) : null}
+          <AccountHeaderButton navigation={navigation} />
+          <DarkModeButton />
+        </View>
+      ),
     });
-  }, [navigation, bot.name, bot.avatarUrl]);
+    // shareTranscript reads chat.messages/userName; they change exactly when hasMessages or userName do for the button's purposes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigation, bot.name, bot.avatarUrl, hasMessages, colors.text, chat.messages, userName]);
 
   const handleSend = () => {
     const text = input.trim();

@@ -6,6 +6,8 @@ import {
   type GameDefinition,
   type LeaderboardClaimTransport,
   type ThemeColors,
+  LEADERBOARD_NAME_MAX,
+  LEADERBOARD_NAME_MIN,
 } from "character-chatbot-shared";
 import { apiErrorMessage, getLeaderboardSettings, saveLeaderboardSettings } from "../api";
 import { useTheme } from "../ThemeContext";
@@ -59,7 +61,7 @@ export default function LeaderboardClaim({
         placeholder={LEADERBOARD_COPY.claimNameLabel}
         placeholderTextColor={colors.textSecondary}
         accessibilityLabel={LEADERBOARD_COPY.claimNameLabel}
-        maxLength={30}
+        maxLength={LEADERBOARD_NAME_MAX}
         autoCorrect={false}
         returnKeyType="done"
         onSubmitEditing={() => void claim.save()}
@@ -71,7 +73,7 @@ export default function LeaderboardClaim({
             : LEADERBOARD_COPY.joinLabel
         }
         onPress={() => void claim.save()}
-        disabled={claim.name.trim().length < 2}
+        disabled={claim.name.trim().length < LEADERBOARD_NAME_MIN}
         busy={claim.saving}
       />
       {claim.settings.showOnLeaderboard ? (

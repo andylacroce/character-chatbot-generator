@@ -131,4 +131,20 @@ describe("HistoryScreen", () => {
       expect(utils.getByText("Zeus")).toBeTruthy();
     });
   });
+
+  it("reloads the list on pull-to-refresh", async () => {
+    mockedUseAuth.mockReturnValue({ status: "signedIn" });
+    mockedGetPersistedBots.mockResolvedValueOnce([persisted("Ada Lovelace")]);
+    const utils = await renderScreen();
+    await utils.findByText("Ada Lovelace");
+
+    mockedGetPersistedBots.mockResolvedValueOnce([persisted("Beowulf")]);
+    const { refreshControl } = utils.getByTestId("history-scroll").props;
+    await act(async () => {
+      refreshControl.props.onRefresh();
+    });
+
+    expect(await utils.findByText("Beowulf")).toBeTruthy();
+    expect(utils.queryByText("Ada Lovelace")).toBeNull();
+  });
 });

@@ -2,6 +2,11 @@
 
 This changelog reads as curated highlights of what shipped and why, not an exhaustive commit-by-commit log — routine dependency bumps, formatting/lint fixes, and small iterative churn are omitted or collapsed. Dates are calendar dates commits landed. Starting 2026-09-22, a git tag (`vX.Y.Z`, matching `package.json`) marks each shipped entry below — see CLAUDE.md's "Versioning" section for the convention. Entries before that date predate tagging and have none.
 
+## v0.33.0 - 2026-12-15 - Mobile parity pass
+
+- The Android app can now share a plain-text transcript of a chat from the chat header (the native counterpart of web's Download Transcript), copy any message with a long press, pull to refresh Past chats, and open the privacy policy from the account screen.
+- Past chats and the Character Wall's paging now run on shared code (`useSavedChats`, `useCharsPages`) used by both web and mobile, along with the default random name and leaderboard name limits, so the two apps can't drift on them. No web behavior changed.
+
 ## v0.32.13 - 2026-11-20 - Graceful refusals
 
 - When Claude declines a chat message or a game question, the player now sees "This character can't respond to that. Try saying it a different way." (HTTP 422, not retried) instead of a generic error, on web and mobile. Declines are logged as warnings with their category, a declined game question leaves the round usable, and a declined redo of a reply that leaked the hidden name uses the neutral fallback line.

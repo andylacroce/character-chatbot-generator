@@ -13,7 +13,8 @@ backend at the repo root, and this app renders them natively over HTTPS.
   supported.
 - **Chat**: text conversation with Claude-powered replies and Google
   Text-to-Speech audio playback (`expo-audio`), with history persisted locally.
-  Tap the speaker next to any character message to hear it again.
+  Tap the speaker next to any character message to hear it again. Share a plain-text
+  transcript from the chat header, or long-press a message to copy it.
 - **Character Wall**: browse every character the app has ever generated and
   jump straight into a chat with one.
 - **Guessing games and leaderboards**: Guess Who and Guess Who's Next, as on

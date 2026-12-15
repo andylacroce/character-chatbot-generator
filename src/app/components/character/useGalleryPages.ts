@@ -1,11 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { authenticatedFetch } from "../../../utils/api";
+import { useCallback, useEffect, useRef } from "react";
 import {
-  PAGE_SIZE,
-  type CharEntry,
-  type GalleryGroup,
-  type GallerySort,
-} from "./charsGalleryHelpers";
+  useCharsPages,
+  type CharsResponse,
+  type CharsGroup,
+  type CharsSort,
+} from "character-chatbot-shared";
+import { authenticatedFetch } from "../../../utils/api";
+import { PAGE_SIZE, type GalleryGroup, type GallerySort } from "./charsGalleryHelpers";
+
+/** Fetches one Wall page; the shared paging hook's web transport. */
+async function fetchPage(
+  offset: number,
+  sort: CharsSort,
+  group: CharsGroup,
+): Promise<CharsResponse> {
+  const res = await authenticatedFetch(
+    `/api/chars?limit=${PAGE_SIZE}&offset=${offset}&sort=${sort}&group=${group}`,
+  );
+  return res.json();
+}
 
 /**
  * Loads the Character Wall a page at a time for the given sort/group, with infinite
@@ -13,51 +26,8 @@ import {
  * page; `resetGalleryQuery` clears everything when the visitor changes a control.
  */
 export function useGalleryPages(sortBy: GallerySort, groupBy: GalleryGroup) {
-  const [characters, setCharacters] = useState<CharEntry[]>([]);
-  const [initialLoad, setInitialLoad] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState(false);
-  const offsetRef = useRef(0);
-  const loadingRef = useRef(false);
-  const hasMoreRef = useRef(true);
-  const queryVersionRef = useRef(0);
-
-  const loadMore = useCallback(
-    async (reset = false) => {
-      if (loadingRef.current || (!reset && !hasMoreRef.current)) return;
-      const queryVersion = queryVersionRef.current;
-      const offset = reset ? 0 : offsetRef.current;
-      loadingRef.current = true;
-      setLoadingMore(true);
-      try {
-        const res = await authenticatedFetch(
-          `/api/chars?limit=${PAGE_SIZE}&offset=${offset}&sort=${sortBy}&group=${groupBy}`,
-        );
-        const data = await res.json();
-        if (queryVersion !== queryVersionRef.current) return;
-        const page: CharEntry[] = Array.isArray(data?.characters) ? data.characters : [];
-        setCharacters((prev) => (reset ? page : [...prev, ...page]));
-        offsetRef.current = offset + page.length;
-        hasMoreRef.current = Boolean(data?.hasMore);
-      } catch {
-        if (queryVersion !== queryVersionRef.current) return;
-        setError(true);
-        hasMoreRef.current = false;
-      } finally {
-        if (queryVersion !== queryVersionRef.current) return;
-        loadingRef.current = false;
-        setLoadingMore(false);
-        setInitialLoad(false);
-      }
-    },
-    [groupBy, sortBy],
-  );
-
-  // Start the initial request and each request produced by a control-state change.
-  // State clearing happens synchronously in the control event, not in this effect.
-  useEffect(() => {
-    void loadMore(true);
-  }, [loadMore]);
+  const { characters, setCharacters, initialLoad, loadingMore, error, loadMore, reset } =
+    useCharsPages({ sort: sortBy, group: groupBy, fetchPage });
 
   // Always call the *latest* loadMore from the observer below without needing to
   // recreate that observer every time loadMore's identity changes.
@@ -105,25 +75,13 @@ export function useGalleryPages(sortBy: GallerySort, groupBy: GalleryGroup) {
     observer.observe(node);
   }, [characters]);
 
-  // A monotonically increasing version prevents a slower response from a prior
-  // selection replacing current results when the visitor changes controls quickly.
-  const resetGalleryQuery = useCallback(() => {
-    queryVersionRef.current += 1;
-    loadingRef.current = false;
-    hasMoreRef.current = true;
-    offsetRef.current = 0;
-    setCharacters([]);
-    setError(false);
-    setInitialLoad(true);
-  }, []);
-
   return {
     characters,
     setCharacters,
     initialLoad,
     loadingMore,
     error,
-    resetGalleryQuery,
+    resetGalleryQuery: reset,
     sentinelCallbackRef,
   };
 }

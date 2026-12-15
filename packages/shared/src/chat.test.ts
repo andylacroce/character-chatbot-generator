@@ -3,6 +3,7 @@ import {
   buildChatRequest,
   chatReplyMessage,
   formatChatHistory,
+  formatTranscriptText,
   longerHistory,
   parseChatMessages,
   retryWithBackoff,
@@ -177,5 +178,18 @@ describe("declined reply", () => {
 
   it("has its own user-facing message", () => {
     expect(chatErrorMessage(declined)).toMatch(/can't respond to that/);
+  });
+});
+
+describe("formatTranscriptText", () => {
+  it("labels turns with the character and the visitor's name, defaulting to Me", () => {
+    const messages = [
+      { sender: "Ada", text: "Hello." },
+      { sender: "User", text: "Hi" },
+    ];
+    expect(formatTranscriptText(messages, "Ada", "Sam")).toBe(
+      "Conversation with Ada\n\nAda: Hello.\n\nSam: Hi",
+    );
+    expect(formatTranscriptText(messages, "Ada")).toContain("Me: Hi");
   });
 });
