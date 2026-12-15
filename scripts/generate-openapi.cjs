@@ -21,9 +21,11 @@ const spec = swaggerJsdoc({
       title: "Portrayal API",
       version: pkg.version,
       description:
-        "Server-side API for Portrayal. All routes are " +
-        "gated by proxy.ts: same-origin browser requests are allowed automatically, " +
-        "external callers must send an `x-api-key` header matching API_SECRET.",
+        "Server-side API for Portrayal. Same-origin browser requests are allowed " +
+        "automatically; external callers must send an `x-api-key` header. " +
+        "Origin checks are CSRF protection, not user authentication. Endpoints that " +
+        "act on a user's data additionally require a signed-in session (browser " +
+        "cookie) or a mobile `Authorization: Bearer` token.",
     },
     servers: [{ url: "/api" }],
     components: {
@@ -39,13 +41,18 @@ const spec = swaggerJsdoc({
         },
       },
       securitySchemes: {
+        BearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          description: "Mobile session token from the mobile sign-in flow.",
+        },
         ApiKeyAuth: {
           type: "apiKey",
           in: "header",
           name: "x-api-key",
           description:
             "Required for requests from origins other than localhost or the " +
-            "app's own Vercel deployment. See proxy.ts.",
+            "app's own deployment.",
         },
       },
     },

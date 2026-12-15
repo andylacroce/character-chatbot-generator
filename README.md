@@ -15,7 +15,7 @@ A Next.js 16 + TypeScript app for chatting with history's greatest minds, legend
 - Chat with an established historical, mythological, literary, or fictional character, with a generated portrait and a character-specific voice
 - Two guessing games (`Guess Who` and `Guess Who's Next`) with streaks and public leaderboards
 - Voice input for chat, the games and the name field (browser speech recognition, web only)
-- A public Character Wall of every portrait generated so far
+- A public Character Wall of generated portraits (copyright-flagged ones excluded)
 - Optional Google or magic-link sign-in that saves characters and chats across devices; guests get the full app without it
 - AI copyright/trademark and profanity validation, plus an admin moderation panel
 - An Expo (React Native) mobile app in `apps/mobile`, sharing logic with the web app through `packages/shared`
@@ -70,11 +70,11 @@ The full list is in [`package.json`](package.json). API routes are documented wi
 ```text
 src/
    app/                  # Next.js App Router pages
+      api/**/route.ts    # API route handlers (the authoritative server endpoints)
       components/        # UI by feature: chat/, character/, game/, account/, admin/, common/ (+ styles/ CSS modules)
-   app/api/**/route.ts   # API route handlers (the authoritative server endpoints)
-   proxy.ts              # API authentication (Next.js 16 proxy)
+   proxy.ts              # API origin/key gate (Next.js 16 proxy; CSRF protection, not user auth)
    utils/                # Server and client helpers by feature: claude/, chat/, avatar/,
-                         # moderation/, game/, account/, server/ (plus api, logger, storage, ...)
+                         # moderation/, game/, account/, admin/, server/ (plus api, logger, storage, ...)
    config/               # Prompt builders and server configuration
    data/                 # Curated character-name lists
    db/                   # Drizzle schema + client (optional account persistence)

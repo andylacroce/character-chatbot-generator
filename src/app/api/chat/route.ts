@@ -69,8 +69,8 @@ function logReplyDeclined(requestId: string | string[], err: ClaudeRefusalError)
  *       `stream: true`, the response is `text/event-stream` instead of JSON — see
  *       the two response bodies below. For a signed-in user's saved character, the
  *       server ignores the request's `personality`/`conversationHistory` in favor
- *       of its own stored copy and message history, and persists each turn — see
- *       CLAUDE.md's account-persistence phase 3c. Guests are unaffected.
+ *       of its own stored copy and message history, and persists each turn.
+ *       Guests are unaffected.
  *     tags: [Chat]
  *     requestBody:
  *       required: true

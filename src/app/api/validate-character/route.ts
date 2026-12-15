@@ -23,8 +23,8 @@ const LIMIT = {
  *   post:
  *     summary: Validate a character name for copyright/trademark concerns and hard-block content
  *     description: >
- *       A name on the curated public-domain allowlist (src/utils/moderation/characterAllowlist.ts)
- *       or the persistent blocklist (src/utils/moderation/characterBlocklist.ts) short-circuits
+ *       A name on the curated public-domain allowlist
+ *       or the persistent blocklist short-circuits
  *       straight to a result without ever calling Claude. Otherwise uses Claude for three
  *       independent checks: whether the name is public-domain-safe, cautionary, or a
  *       clear copyright/trademark violation (warningLevel — always overridable), and
