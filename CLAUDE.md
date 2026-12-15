@@ -24,7 +24,7 @@ npm run analyze                      # ANALYZE=true next build (bundle analysis)
 npm run sim:games                    # LLM-vs-game simulator (scripts/simulate-games.ts); spends real Anthropic tokens, see "Game simulator"
 npm run docs:api                      # regenerate public/openapi.json from @swagger JSDoc comments; runs automatically before dev/build
 npm run db:check                       # read-only check that schema.ts matches the live DB; runs automatically before dev and as part of ci
-npm run ci                             # format (auto-fix) && lint --max-warnings=0 && lint:md && type-check && mobile ci && shared tests && db:check && docs:code && test:coverage && build && e2e — run this before considering work done
+npm run ci                             # preflight (fails on stale npm ci / missing Playwright Chromium; never installs) && format (auto-fix) && lint --max-warnings=0 && lint:md && type-check && mobile ci && shared tests && db:check && docs:code && test:coverage && build && e2e — run this before considering work done
 ```
 
 Run a single test file: `npx jest tests/api/chat.test.ts`. Run tests matching a name: `npx jest -t "some test description"`.
