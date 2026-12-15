@@ -144,6 +144,33 @@ describe("auth/authOptions", () => {
       });
     });
 
+    it("is added alongside Google under `next dev` (NODE_ENV=development, no VERCEL_ENV), never in production", async () => {
+      const env = process.env as Record<string, string | undefined>;
+      const saved = env.NODE_ENV;
+      try {
+        const ids = async (nodeEnv: string, vercelEnv?: string) => {
+          let out: string[] = [];
+          await jest.isolateModulesAsync(async () => {
+            delete process.env.DATABASE_URL;
+            env.NODE_ENV = nodeEnv;
+            if (vercelEnv) env.VERCEL_ENV = vercelEnv;
+            else delete env.VERCEL_ENV;
+            const { authOptions } = require("../../../src/auth/authOptions");
+            out = authOptions.providers.map(
+              (p: { id: string; options?: { id?: string } }) => p.options?.id ?? p.id,
+            );
+          });
+          return out;
+        };
+        expect(await ids("development")).toEqual(["google", "preview-stub"]);
+        expect(await ids("production")).toEqual(["google"]);
+        expect(await ids("development", "production")).toEqual(["google"]);
+      } finally {
+        env.NODE_ENV = saved;
+        delete env.VERCEL_ENV;
+      }
+    });
+
     it("authorize() returns an ephemeral identity for a valid email on preview", async () => {
       await jest.isolateModulesAsync(async () => {
         delete process.env.DATABASE_URL;

@@ -9,6 +9,8 @@
  */
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
+import { isRunningInExpoGo } from "expo";
+import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import type {
   MobileSessionResponse,
@@ -39,7 +41,11 @@ async function createPkcePair(): Promise<{ verifier: string; challenge: string }
  * completing sign-in — not a real failure.
  */
 export async function signIn(): Promise<SignInResult> {
-  const redirectUri = Linking.createURL("auth");
+  // Expo Go can't receive this app's own scheme (it builds the URL from app.json even there),
+  // so use its exp://<dev host>/--/auth form; the backend allows that outside production only.
+  const hostUri = Constants.expoConfig?.hostUri;
+  const redirectUri =
+    isRunningInExpoGo() && hostUri ? `exp://${hostUri}/--/auth` : Linking.createURL("auth");
   const { verifier, challenge } = await createPkcePair();
   const startUrl =
     `${API_BASE_URL}/api/auth/mobile-auth-start?redirect_uri=${encodeURIComponent(redirectUri)}` +

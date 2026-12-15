@@ -74,25 +74,32 @@ const adapter = process.env.DATABASE_URL
   : undefined;
 
 const isPreview = process.env.VERCEL_ENV === "preview";
+// `next dev` only (NODE_ENV is "development" nowhere else; VERCEL_ENV is unset locally).
+// Lets a phone or emulator reach sign-in over the LAN, where Google's exact-match redirect
+// URI can't work. Added alongside Google, so localhost Google sign-in still works.
+/** True only under `next dev` (never on Vercel or in production). */
+const isLocalDev = () => process.env.NODE_ENV === "development" && !process.env.VERCEL_ENV;
+
+/** Email-only Credentials provider for previews and local dev. */
+const stubProvider = () =>
+  CredentialsProvider({
+    id: "preview-stub",
+    name: isLocalDev() ? "Local dev (no real login)" : "Preview (no real login)",
+    credentials: {
+      email: { label: "Email", type: "email" },
+    },
+    async authorize(credentials) {
+      // Redundant guard: must never issue a session outside a Vercel preview
+      // deployment or `next dev`, even if this were somehow reached another way.
+      if (process.env.VERCEL_ENV !== "preview" && !isLocalDev()) return null;
+      const email = credentials?.email?.trim().toLowerCase();
+      if (!email) return null;
+      return { id: email, email, name: email.split("@")[0] };
+    },
+  });
 
 const providers: NextAuthOptions["providers"] = isPreview
-  ? [
-      CredentialsProvider({
-        id: "preview-stub",
-        name: "Preview (no real login)",
-        credentials: {
-          email: { label: "Email", type: "email" },
-        },
-        async authorize(credentials) {
-          // Redundant guard: must never issue a session outside an actual Vercel
-          // preview deployment, even if this were somehow reached another way.
-          if (process.env.VERCEL_ENV !== "preview") return null;
-          const email = credentials?.email?.trim().toLowerCase();
-          if (!email) return null;
-          return { id: email, email, name: email.split("@")[0] };
-        },
-      }),
-    ]
+  ? [stubProvider()]
   : [
       GoogleProvider({
         clientId: process.env.GOOGLE_CLIENT_ID || "",
@@ -101,6 +108,8 @@ const providers: NextAuthOptions["providers"] = isPreview
         allowDangerousEmailAccountLinking: true,
       }),
     ];
+
+if (isLocalDev()) providers.push(stubProvider());
 
 if (adapter && process.env.EMAIL_SERVER && process.env.EMAIL_FROM) {
   providers.push(

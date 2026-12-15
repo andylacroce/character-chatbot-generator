@@ -61,8 +61,11 @@ export default function AuthSignInPage() {
     };
   }, []);
 
-  const hasGoogleProvider = providerIds?.includes("google") ?? false;
-  const hasEmailProvider = providerIds?.includes("email") ?? false;
+  // Only offered by `next dev` and Vercel previews (see authOptions.ts): signs in as any email.
+  // When present it is the only option shown, since Google and magic links can't work there.
+  const hasStubProvider = providerIds?.includes("preview-stub") ?? false;
+  const hasGoogleProvider = !hasStubProvider && (providerIds?.includes("google") ?? false);
+  const hasEmailProvider = !hasStubProvider && (providerIds?.includes("email") ?? false);
 
   const handleMagicLinkSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +77,11 @@ export default function AuthSignInPage() {
       callbackUrl,
     });
     setStatus(result?.error ? "error" : "sent");
+  };
+
+  const handleStubSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (email.trim()) signIn("preview-stub", { email: email.trim(), callbackUrl });
   };
 
   return (
@@ -141,7 +149,29 @@ export default function AuthSignInPage() {
               Couldn&apos;t send that link. Please try again.
             </p>
           )}
-          {providerIds && !hasGoogleProvider && !hasEmailProvider && (
+          {hasStubProvider && (
+            <p className={styles.magicLinkStatus}>
+              Development build: enter any email to sign in as that tester. No real login.
+            </p>
+          )}
+          {hasStubProvider && (
+            <form className={styles.magicLinkForm} onSubmit={handleStubSubmit}>
+              <input
+                type="email"
+                inputMode="email"
+                required
+                placeholder="tester@example.com"
+                aria-label="Test email address"
+                className={styles.magicLinkInput}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <button type="submit" className={styles.magicLinkSubmit}>
+                Continue (no real login)
+              </button>
+            </form>
+          )}
+          {providerIds && !hasGoogleProvider && !hasEmailProvider && !hasStubProvider && (
             <p className={styles.magicLinkStatus}>Sign-in is not available right now.</p>
           )}
         </div>
