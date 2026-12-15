@@ -166,3 +166,28 @@ export async function generateCharacter(
 
 /** Fallback when picking a random character fails on either platform. */
 export const DEFAULT_RANDOM_NAME = "Sherlock Holmes";
+
+/** The validation result when the check itself fails: safe and recognized, like the server. */
+export function failOpenValidation(name: string): CharacterValidationResult {
+  return {
+    characterName: name,
+    isPublicDomain: true,
+    isSafe: true,
+    warningLevel: "none",
+    recognized: true,
+  };
+}
+
+/**
+ * The name from a `/api/random-character` response: the API's chosen `name`, else a random
+ * one of its `suggestions`, else the default.
+ */
+export function pickRandomName(data: unknown): string {
+  const { name, suggestions } = (data ?? {}) as { name?: unknown; suggestions?: unknown };
+  if (typeof name === "string" && name.trim()) return name.trim();
+  if (Array.isArray(suggestions) && suggestions.length > 0) {
+    const choice = suggestions[Math.floor(Math.random() * suggestions.length)];
+    if (typeof choice === "string" && choice.trim()) return choice.trim();
+  }
+  return DEFAULT_RANDOM_NAME;
+}
