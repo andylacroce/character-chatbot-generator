@@ -163,6 +163,9 @@ describe("logger utility", () => {
   });
 
   describe("sanitizeLogMeta", () => {
+    it("replaces control characters so user text cannot forge log lines", () => {
+      expect(sanitizeLogMeta({ name: "a\nlevel=error\u001b[31m" }).name).toBe("a level=error [31m");
+    });
     it("truncates long string fields", () => {
       const meta = { long: "a".repeat(200) };
       const result = sanitizeLogMeta(meta);

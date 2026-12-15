@@ -11,7 +11,7 @@
 import { getClaudeModel } from "../claude/claudeModelSelector";
 import anthropic from "../claude/anthropicClient";
 import { ClaudeRefusalError, throwIfRefused } from "../claude/refusal";
-import { recordTextUsage, textCallSettings } from "../claude/spendGuard";
+import { recordTextUsage, SpendCapError, textCallSettings } from "../claude/spendGuard";
 import {
   isClaudeResponse,
   stripActionEmotes,
@@ -187,6 +187,8 @@ export async function getOpeningReply(
   try {
     return await getGameReply(personaPrompt, [], openingInstruction, 1, undefined, hiddenName);
   } catch (err) {
+    // At the hard daily cap, surface it like a clue reply instead of quietly spending on a round.
+    if (err instanceof SpendCapError) throw err;
     logEvent(
       "warn",
       "game_opening_reply_fallback",

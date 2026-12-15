@@ -313,7 +313,9 @@ export function truncate(str: string, max = 100): string {
  */
 export function sanitizeLogMeta(meta: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(meta)) {
+  for (const [key, entry] of Object.entries(meta)) {
+    // Control characters (newlines, escapes) in user-supplied text could forge log lines.
+    const value = typeof entry === "string" ? entry.replace(/\p{Cc}/gu, " ") : entry;
     if (typeof value === "string" && value.length > 120) {
       result[key] = truncate(value, 120);
     } else if (typeof value === "object" && value !== null && !Array.isArray(value)) {

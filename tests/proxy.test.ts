@@ -206,6 +206,16 @@ describe("proxy", () => {
       expect(allowed(res)).toBe(true);
     });
 
+    it("does not trust localhost on a Vercel deployment", () => {
+      process.env.VERCEL = "1";
+      try {
+        const res = proxy(makeRequest({ method: "HEAD", headers: { host: "localhost:3000" } }));
+        expect(allowed(res)).toBe(false);
+      } finally {
+        delete process.env.VERCEL;
+      }
+    });
+
     it("rejects a POST on a first-party host without an API key", () => {
       // Browsers always send Origin on POST, so this is a non-browser client
       // reaching for the endpoints that spend money on model calls.

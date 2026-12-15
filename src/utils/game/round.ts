@@ -13,6 +13,7 @@ import {
   generateGuessWhoSelfCluePersonaPrompt,
 } from "../../config/serverConfig";
 import { getOrGenerateAvatar } from "../avatar/avatarGeneration";
+import { SpendCapError } from "../claude/spendGuard";
 import { getOpeningReply, SELF_CLUE_OPENING_INSTRUCTION } from "./gameReply";
 import { getVoiceConfigForCharacter } from "../chat/characterVoices";
 import type { CharacterVoiceConfig } from "../chat/characterVoices";
@@ -21,6 +22,9 @@ import { sseResponse } from "../sse";
 import { logEvent, sanitizeLogMeta } from "../logger";
 import type { ServerGame } from "./definitions";
 import type { GameState, GameStateInput } from "./token";
+
+/** Told to the player when a round is refused at the hard daily spend cap (matches the message route). */
+const SPEND_CAP_MESSAGE = "Games are resting for today. Try again tomorrow.";
 
 export interface GameRoundPlan {
   speakerName: string;
@@ -203,27 +207,32 @@ export async function roundResponse(
   run: (onProgress?: (stage: GameRoundProgressStage) => void) => Promise<Record<string, unknown>>,
   setCookie: string | null = null,
 ): Promise<Response> {
-  const fail = (err: unknown) =>
+  const capped = (err: unknown) => err instanceof SpendCapError;
+  const message = (err: unknown) => (capped(err) ? SPEND_CAP_MESSAGE : failure.error);
+  const fail = (err: unknown) => {
+    // The spend guard already logged the cap once; a capped request is not a failure.
+    if (capped(err)) return;
     logEvent(
       "error",
       failure.event,
       failure.message,
       sanitizeLogMeta({ error: err instanceof Error ? err.message : String(err) }),
     );
+  };
   const res = stream
     ? sseResponse(async (send) => {
         try {
           send({ ...(await run((stage) => send({ stage, done: false }))), done: true });
         } catch (err) {
           fail(err);
-          send({ error: failure.error, done: true });
+          send({ error: message(err), done: true });
         }
       })
     : await run().then(
         (result) => Response.json(result),
         (err) => {
           fail(err);
-          return Response.json({ error: failure.error }, { status: 500 });
+          return Response.json({ error: message(err) }, { status: capped(err) ? 503 : 500 });
         },
       );
   if (setCookie) res.headers.append("Set-Cookie", setCookie);

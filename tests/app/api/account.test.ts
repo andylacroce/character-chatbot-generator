@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import { asHandler } from "../../helpers/asHandler";
+import { routeRequest } from "../../helpers/routeRequest";
 import { createMocks } from "node-mocks-http";
 
 const mockGetSessionUserId = jest.fn();
@@ -98,6 +99,15 @@ describe("account API", () => {
     );
     expect(mockDeleteUserBlobs).toHaveBeenCalledWith("user-1", ["https://x/a.png", null]);
     expect(res.getHeader("Set-Cookie")).toContain("Max-Age=0");
+  });
+
+  it("expires the Auth.js session cookies in the response", async () => {
+    mockGetSessionUserId.mockResolvedValue("user-1");
+    const { DELETE } = require("../../../src/app/api/account/route");
+    const res: Response = await DELETE(routeRequest("DELETE"));
+    const cookies = res.headers.getSetCookie().join("\n");
+    expect(cookies).toContain("next-auth.session-token=; Path=/; Max-Age=0");
+    expect(cookies).toContain("__Secure-next-auth.session-token=; Path=/; Max-Age=0");
   });
 
   it("returns 500 when the database delete fails", async () => {

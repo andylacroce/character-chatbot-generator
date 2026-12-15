@@ -143,6 +143,12 @@ describe("gameReply", () => {
       );
     });
 
+    it("lets the hard spend cap through instead of falling back", async () => {
+      const { SpendCapError } = require("../../../src/utils/claude/spendGuard");
+      mockCreate.mockRejectedValueOnce(new SpendCapError());
+      await expect(getOpeningReply("persona prompt")).rejects.toBeInstanceOf(SpendCapError);
+    });
+
     it("never throws even when the underlying reply is empty", async () => {
       mockCreate.mockResolvedValueOnce({ content: [{ type: "text", text: "" }] });
       const reply = await getOpeningReply("persona prompt");
