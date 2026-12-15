@@ -37,6 +37,7 @@ export const CHARACTER_VOICE_MAP: Record<string, CharacterVoiceConfig> = {
 /** Normalizes a character name into a stable lookup key for the voice maps/cache. */
 function normalizeCharacterName(name: string): string {
   return name
+    .replace(/\p{Cc}/gu, " ") // control characters can't forge cache keys or log lines
     .trim()
     .toLowerCase()
     .replace(/ +/g, " ")

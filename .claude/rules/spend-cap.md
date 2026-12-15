@@ -31,7 +31,9 @@ meaningful Claude cost.
     `{ error, done: true }` frame, but no first-party client streams chat.
   - `/api/[game]/message` answers 503 only for a clue reply (`getGameReply`, which runs before any turn
     claim, so the token is untouched). Guesses, give-up, start and continue keep working: classification
-    and verdict reactions are Haiku, and `getOpeningReply` falls back to canned text. The game client
+    and verdict reactions are Haiku, and `getOpeningReply` falls back to canned text on any error except `SpendCapError`, which surfaces:
+    a round start/continue past the hard cap answers 503 `Games are resting for today` (`roundResponse`; a
+    stream gets that text in its error frame) rather than spending on the greeting. The game client
     shows "Questions are resting for today" on a 503 (`useGameSession.ts`).
 - **Config.** Both limits are weighted tokens, unset by default, and independent (either unset
   disables that stage). Weighted tokens x Sonnet's input price per token is the day's approximate cost.

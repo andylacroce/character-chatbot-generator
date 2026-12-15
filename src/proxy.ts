@@ -39,7 +39,6 @@ function secureCompare(a: string, b: string): boolean {
 // Adding a new deployment domain means adding a pattern here — nowhere else.
 const localHostPattern = /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/;
 const allowedHosts = [
-  localHostPattern,
   "character-chatbot-generator.vercel.app",
   "portrayal-ai.vercel.app",
   // Vercel preview deployments (they have random subdomains)
@@ -56,6 +55,8 @@ const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
  */
 function isAllowedHost(host: string): boolean {
   if (!host) return false;
+  // Local hosts are for dev and e2e only; a deployment on Vercel never trusts them.
+  if (localHostPattern.test(host)) return !process.env.VERCEL;
   return allowedHosts.some((allowed) =>
     typeof allowed === "string" ? host === allowed : allowed.test(host),
   );

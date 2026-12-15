@@ -120,7 +120,7 @@ gate), `account` (auth, DB, bots, messages, deletion), `character-wall`, `voice-
 `src/app/api/chat/route.ts`. Every client→server call goes through `authenticatedFetch`, not raw
 `fetch`, so it passes through `proxy.ts` auth and tests can mock it consistently.
 
-`proxy.ts` is the single choke point for API auth: it validates request origin (localhost, Vercel
+`proxy.ts` is the single choke point for API auth: it validates request origin (localhost off Vercel only; Vercel
 production/preview auto-pass) and enforces a constant-time-compared `x-api-key` against
 `API_SECRET` for external origins. A new deployment domain means updating `allowedHosts` in
 `proxy.ts` and nowhere else. Host matching is exact (never prefix/substring), and a request with no
