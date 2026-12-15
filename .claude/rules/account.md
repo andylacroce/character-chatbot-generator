@@ -33,6 +33,10 @@ everything no-ops (200, empty) for guests or without `DATABASE_URL`, never a 401
   domain. On `VERCEL_ENV === "preview"` a stub `Credentials` provider (`id: "preview-stub"`) issues
   an unverified, non-DB session from an email string, swapped in rather than added, and guarded
   twice (excluded from `providers` and rechecked in `authorize()`).
+- **Local dev:** under `next dev` the same stub is added alongside Google and is the only option the
+  sign-in page shows, so web and the mobile app (Expo Go, via an `exp://` return URL the backend
+  allows outside production only) can be tested without a real login. Never active in production.
+  Set `DEV_ORIGINS` (comma-separated hosts) to load `next dev` from a phone over the LAN.
 - **Google sets `allowDangerousEmailAccountLinking: true`** (a documented next-auth v4 opt-in; see
   `authOptions.ts` before extending to any new provider). Magic-link email sign-in also exists
   (`EMAIL_SERVER` + `EMAIL_FROM`, needs `DATABASE_URL`). Facebook sign-in was built and removed
