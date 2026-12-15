@@ -1,7 +1,8 @@
 import {
   DEFAULT_RANDOM_NAME,
+  failOpenValidation,
+  pickRandomName,
   type Bot,
-  type CharacterValidationResult,
   type CreationTransport,
 } from "character-chatbot-shared";
 import {
@@ -14,14 +15,6 @@ import {
 } from "./api";
 import { getCachedAuthToken } from "./authToken";
 
-const failOpen = (name: string): CharacterValidationResult => ({
-  characterName: name,
-  isPublicDomain: true,
-  isSafe: true,
-  warningLevel: "none",
-  recognized: true,
-});
-
 /**
  * The mobile app's requests for character-chatbot-shared's creation pipeline (the web
  * app's equivalent lives in useBotCreation.ts). Validation fails open and a failed random
@@ -30,14 +23,14 @@ const failOpen = (name: string): CharacterValidationResult => ({
 export const mobileTransport: CreationTransport = {
   async validate(name) {
     try {
-      return (await validateCharacter(name)) ?? failOpen(name);
+      return (await validateCharacter(name)) ?? failOpenValidation(name);
     } catch {
-      return failOpen(name);
+      return failOpenValidation(name);
     }
   },
   async randomName() {
     try {
-      return (await getRandomCharacter()).name;
+      return pickRandomName(await getRandomCharacter());
     } catch {
       return DEFAULT_RANDOM_NAME;
     }
