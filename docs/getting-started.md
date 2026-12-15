@@ -39,7 +39,7 @@ Send a chat message and trace it. This single path teaches most of the codebase:
 | Game rules, scoring, tokens | `src/utils/game/` |
 | Validation and the allow/block lists | `src/utils/moderation/` |
 | Logic that web and mobile both use | `packages/shared/src/` |
-| Database tables | `src/db/schema.ts`, then `npm run db:push` |
+| Database tables | `src/db/schema.ts`, then `npm run db:check` and `npm run db:push` (one database serves dev, preview and production, so point `DATABASE_URL` at a throwaway branch first) |
 
 Each feature also has a rule file in `.claude/rules/` with its deeper design notes. They are written for
 AI agents but read fine as plain feature notes.
@@ -55,7 +55,7 @@ AI agents but read fine as plain feature notes.
 
 - While coding: `npm run check` (lint, type-check, tests for your uncommitted changes).
 - Before opening a PR: `npm run ci`. It is slower, runs everything, and auto-formats.
-- Run one test file with `npx jest tests/app/api/chat.test.ts`, or by name with `npx jest -t "some name"`.
+- Run one test file with `npx jest --coverage=false tests/app/api/chat.test.ts`, or by name with `npx jest --coverage=false -t "some name"` (the global 80% coverage gate fails any partial run).
 - Tests live in `tests/`. Coverage must stay above 80%.
 
 ## 6. Ship it

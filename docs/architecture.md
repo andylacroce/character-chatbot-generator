@@ -22,7 +22,7 @@ hooks. Each platform adds only its own transport, storage, and logging.
 
 ## Ideas worth knowing
 
-1. **`src/proxy.ts` is the single auth choke point.** Browsers pass on a matching Origin; everyone else
+1. **`src/proxy.ts` is the single API entry gate (origin/key check).** Browsers pass on a matching Origin; everyone else
    needs `x-api-key`. It is CSRF protection, not authentication, so the per-route rate limiter
    (`src/utils/server/withRoute.ts`) and the daily spend cap (`src/utils/claude/spendGuard.ts`) are the real cost ceilings.
 2. **Claude calls use model tiers**, chosen at the call site (`src/utils/claude/claudeModelSelector.ts`):

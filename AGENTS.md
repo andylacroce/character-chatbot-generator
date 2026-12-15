@@ -15,7 +15,7 @@ organized as:
   routes until 2026-11-10). Each is `withRoute(limit, handler)` from `src/utils/server/withRoute.ts`.
   The mobile app depends on their URL and response parity, so keep both stable.
 - `src/` contains shared configuration, database, types, and utilities.
-- `tests/` mirrors the source tree and uses Jest plus Testing Library.
+- `tests/` is organized by area (`tests/app/api`, `tests/utils`, …; not reorganized when `src/utils` split into feature folders) and uses Jest plus Testing Library.
 - `src/proxy.ts` is the central API-origin and API-key security boundary.
 
 Before editing, inspect `git status`, the relevant implementation, and its nearby
@@ -26,7 +26,7 @@ tests. Preserve user changes and unrelated worktree modifications.
 Use pointers instead of duplicating long explanations here:
 
 - [`README.md`](README.md): product overview, quickstart, commands, and troubleshooting. Deeper
-  human-oriented docs are in [`docs/`](docs): getting-started, architecture, features, configuration, scaling.
+  human-oriented docs are in [`docs/`](docs): getting-started, architecture, features, configuration, scaling, decisions-history.
 - [`CLAUDE.md`](CLAUDE.md): core architecture and conventions. Despite the filename, this is
   the canonical technical handbook for all agents. Deep per-topic notes live in `.claude/rules/*.md`
   (Codex does not auto-load them): read the matching rule file (listed in CLAUDE.md's Topic rules)
