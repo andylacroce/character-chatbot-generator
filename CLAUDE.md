@@ -68,7 +68,8 @@ be bisected against a known-good release. Tagging began 2026-09-22; never back-t
   before the PR merges points at a commit that isn't on `main` (a squash-merge has a different SHA),
   and the workflow then skips it. `.github/workflows/tag-release.yml` creates the annotated
   `v<package.json version>` tag on every push to `main` if missing, so the merge itself tags the
-  release. If a stray tag ever exists, delete it and re-run that workflow.
+  release; it also runs every 6 hours and on manual dispatch (a push event was once missed), tagging
+  the commit that introduced the version. If a stray tag ever exists, delete it and re-run that workflow.
 
 ## Web/mobile parity (standing goal)
 
