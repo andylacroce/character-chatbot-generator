@@ -60,9 +60,6 @@ describe("ChatPage API retry logic", () => {
       if (url === "/api/health") {
         return Promise.resolve(mockResponse({ status: "ok" }));
       }
-      if (url === "/api/log-message") {
-        return Promise.resolve(mockResponse({ status: "ok" }));
-      }
       if (url === "/api/chat") {
         chatCallCount++;
         // First call is intro - succeed
@@ -104,9 +101,6 @@ describe("ChatPage API retry logic", () => {
     let chatCallCount = 0;
     mockAuthenticatedFetch.mockImplementation((url: string) => {
       if (url === "/api/health") {
-        return Promise.resolve(mockResponse({ status: "ok" }));
-      }
-      if (url === "/api/log-message") {
         return Promise.resolve(mockResponse({ status: "ok" }));
       }
       if (url === "/api/chat") {

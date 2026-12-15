@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useSession as useAuthSession } from "next-auth/react";
 import { authenticatedFetch } from "../../../utils/api";
-import { useSession } from "../account/useSession";
 import { useChatScrollAndFocus } from "./useChatScrollAndFocus";
 import { useAudioPlayer } from "./useAudioPlayer";
 import { useSpeechRecognition } from "./useSpeechRecognition";
@@ -9,7 +8,7 @@ import { useMobileKeyboardViewportAdjustment } from "./useMobileKeyboardViewport
 import { useChatVisiblePagination, INITIAL_VISIBLE_COUNT } from "./useChatVisiblePagination";
 import { useAutoPlayLatestMessage } from "./useAutoPlayLatestMessage";
 import { downloadChatTranscript } from "./chatTranscript";
-import { getStoredUserName, safeFocus, useLogMessage } from "./chatControllerHelpers";
+import { getStoredUserName, safeFocus } from "./chatControllerHelpers";
 import { logChat, saveRefreshedBot, webChatStorage, webChatTransport } from "./chatAdapters";
 import storage from "../../../utils/storage";
 import type { Message } from "../../../types/message";
@@ -42,12 +41,10 @@ export function useChatController(
     return true;
   });
   const [apiAvailable, setApiAvailable] = useState<boolean>(true);
-  const [sessionId, sessionDatetime] = useSession();
   const { status: authStatus } = useAuthSession();
   const audioEnabledRef = useRef(audioEnabled);
   const chatBoxRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>;
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const logMessage = useLogMessage(sessionId, sessionDatetime);
 
   const {
     messages,
@@ -72,7 +69,6 @@ export function useChatController(
     transport: webChatTransport,
     storage: webChatStorage,
     log: logChat,
-    onMessage: logMessage,
     onBotRefreshed: (refreshed) => saveRefreshedBot(refreshed, authStatus === "authenticated"),
   });
 
