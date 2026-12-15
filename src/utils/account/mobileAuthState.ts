@@ -14,11 +14,18 @@ import { encode, decode } from "next-auth/jwt";
 const STATE_SALT = "mobile-auth-state";
 const STATE_MAX_AGE_SECONDS = 5 * 60;
 
+/** The signing secret; throws when unset so state is never signed with an empty key. */
+function stateSecret(): string {
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (!secret) throw new Error("NEXTAUTH_SECRET is required for mobile sign-in");
+  return secret;
+}
+
 /** Signs a short-lived (5 min) state token carrying the app's own redirect URI. */
 export async function signMobileAuthState(redirectUri: string): Promise<string> {
   return encode({
     token: { redirectUri },
-    secret: process.env.NEXTAUTH_SECRET ?? "",
+    secret: stateSecret(),
     salt: STATE_SALT,
     maxAge: STATE_MAX_AGE_SECONDS,
   });
@@ -31,7 +38,7 @@ export async function verifyMobileAuthState(
   try {
     const payload = await decode({
       token: state,
-      secret: process.env.NEXTAUTH_SECRET ?? "",
+      secret: stateSecret(),
       salt: STATE_SALT,
     });
     const redirectUri = payload?.redirectUri;
@@ -60,6 +67,8 @@ function isExpoGoHost(hostname: string): boolean {
  */
 export function isAllowedRedirectUri(value: string): boolean {
   if (value === APP_REDIRECT_URI) return true;
+  // Expo Go dev hosts (including public *.exp.direct tunnels anyone can claim) are dev-only.
+  if (process.env.VERCEL_ENV === "production") return false;
   try {
     const url = new URL(value);
     return (

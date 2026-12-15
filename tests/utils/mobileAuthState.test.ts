@@ -13,6 +13,7 @@ jest.mock("next-auth/jwt", () => ({
 import {
   signMobileAuthState,
   verifyMobileAuthState,
+  isAllowedRedirectUri,
 } from "../../src/utils/account/mobileAuthState";
 
 describe("mobileAuthState", () => {
@@ -44,12 +45,19 @@ describe("mobileAuthState", () => {
     await expect(verifyMobileAuthState(forged)).resolves.toBeNull();
   });
 
-  it("treats a missing NEXTAUTH_SECRET as an empty secret on both sign and verify", async () => {
+  it("fails closed when NEXTAUTH_SECRET is missing", async () => {
     delete process.env.NEXTAUTH_SECRET;
-    const state = await signMobileAuthState("character-chatbot-mobile://auth");
-    await expect(verifyMobileAuthState(state)).resolves.toEqual({
-      redirectUri: "character-chatbot-mobile://auth",
-    });
+    await expect(signMobileAuthState("character-chatbot-mobile://auth")).rejects.toThrow();
+    await expect(verifyMobileAuthState("anything")).resolves.toBeNull();
+  });
+
+  it("allows Expo Go redirects only outside production", () => {
+    const exp = "exp://abc.exp.direct/--/auth";
+    expect(isAllowedRedirectUri(exp)).toBe(true);
+    process.env.VERCEL_ENV = "production";
+    expect(isAllowedRedirectUri(exp)).toBe(false);
+    expect(isAllowedRedirectUri("character-chatbot-mobile://auth")).toBe(true);
+    delete process.env.VERCEL_ENV;
   });
 
   it("rejects garbage, a tampered state, and a state signed with another secret", async () => {

@@ -2,6 +2,8 @@
 export const MAX_MESSAGE_LENGTH = 4000;
 export const MAX_PERSONALITY_LENGTH = 20000;
 export const MAX_HISTORY_ENTRIES = 200;
+/** Total serialized size of the history, so a few huge entries cannot fit under the entry cap. */
+export const MAX_HISTORY_CHARS = 200_000;
 
 /** Why a chat request was rejected: the log event, its message, and the client-facing error. */
 export interface ChatInputProblem {
@@ -22,10 +24,12 @@ export function findChatInputProblem(input: {
 }): ChatInputProblem | null {
   const { userMessage, personality, conversationHistory, voiceConfig } = input;
   if (
-    typeof userMessage === "string" &&
-    (userMessage.length > MAX_MESSAGE_LENGTH ||
-      (typeof personality === "string" && personality.length > MAX_PERSONALITY_LENGTH) ||
-      (Array.isArray(conversationHistory) && conversationHistory.length > MAX_HISTORY_ENTRIES))
+    (userMessage != null && typeof userMessage !== "string") ||
+    (typeof userMessage === "string" && userMessage.length > MAX_MESSAGE_LENGTH) ||
+    (typeof personality === "string" && personality.length > MAX_PERSONALITY_LENGTH) ||
+    (Array.isArray(conversationHistory) &&
+      (conversationHistory.length > MAX_HISTORY_ENTRIES ||
+        JSON.stringify(conversationHistory).length > MAX_HISTORY_CHARS))
   ) {
     return {
       event: "chat_bad_request_too_large",
