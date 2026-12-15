@@ -114,6 +114,7 @@ describe.each(GAMES_UNDER_TEST)("$slug/give-up API", (game) => {
     [null, "a guest"],
     ["user-1", "a signed-in user"],
   ])("credits the run-end event to the token's owner (%s: %s)", async (userId) => {
+    mockGetSessionUserId.mockResolvedValue(userId);
     await giveUp({
       [game.tokenField]: signGameState(makeState(game, { issuedForUserId: userId })),
     });
@@ -122,5 +123,14 @@ describe.each(GAMES_UNDER_TEST)("$slug/give-up API", (game) => {
       { reason: "give_up", finalStreak: 2 },
       userId,
     );
+  });
+
+  it("refuses to reveal the answer of a token issued to someone else", async () => {
+    mockGetSessionUserId.mockResolvedValue(null);
+    const res = await giveUp({
+      [game.tokenField]: signGameState(makeState(game, { issuedForUserId: "user-1" })),
+    });
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

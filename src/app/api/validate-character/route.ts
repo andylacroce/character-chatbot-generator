@@ -112,5 +112,9 @@ export const POST = withRoute(LIMIT, async (req: NextRequest) => {
     return Response.json({ error: "Valid character name required" }, { status: 400 });
   }
 
+  if (name.length > 100) {
+    return Response.json({ error: "Valid character name required" }, { status: 400 });
+  }
+
   return Response.json(await validateCharacterName(name.trim()));
 });
