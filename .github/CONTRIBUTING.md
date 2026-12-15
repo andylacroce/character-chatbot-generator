@@ -53,7 +53,7 @@ never be the thing that fails late), then runs, in order:
 | Secret Scan | `secret-scan.yml` | PR and push to `main` | `secret-scan` |
 | CodeQL | GitHub default setup (no file) | PR and push to `main` | Code scanning rule: no error-level or high-severity alerts |
 | PR auto-merge | `dependabot-auto-merge.yml` | Every non-draft PR | None (it only turns on auto-merge) |
-| Tag release | `tag-release.yml` | Push to `main` | None (after a merge, it creates the annotated `v<package.json version>` tag if missing) |
+| Tag release | `tag-release.yml` | Push to `main`, every 6 hours, or manual run | None (after a merge, it creates the annotated `v<package.json version>` tag if missing, on the commit that introduced that version; the schedule catches a missed push event) |
 | Expo SDK upgrade | `expo-sdk-upgrade.yml` | Mondays 14:00 UTC, or manually | None (it opens a PR that goes through the checks above) |
 
 Differences from the local gate, all deliberate:

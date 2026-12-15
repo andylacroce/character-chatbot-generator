@@ -6,13 +6,14 @@ import {
   type CreationStep,
   type CreationTransport,
   DEFAULT_RANDOM_NAME,
+  failOpenValidation,
+  pickRandomName,
 } from "character-chatbot-shared";
 import { api_getVoiceConfigForCharacter } from "../chat/api_getVoiceConfigForCharacter";
 import { authenticatedFetch } from "../../../utils/api";
 import type { Bot } from "./BotCreator";
 import { logEvent, sanitizeLogMeta } from "../../../utils/logger";
 import { persistVoiceConfig } from "../../../utils/chat/voiceConfigPersistence";
-import type { CharacterValidationResult } from "../../../utils/moderation/validateCharacter";
 import type { UserNameContext } from "../account/useUserName";
 
 /** POSTs JSON, resolving the parsed body on success or null on a non-2xx reply. */
@@ -28,36 +29,21 @@ async function postJsonOrNull<T>(url: string, body: unknown): Promise<T | null> 
 /** The web app's requests for launching an established-character conversation. */
 const transport: CreationTransport = {
   async validate(name) {
-    const failOpen = {
-      characterName: name,
-      isPublicDomain: true,
-      isSafe: true,
-      warningLevel: "none",
-    } as CharacterValidationResult;
     try {
       const res = await authenticatedFetch("/api/validate-character", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });
-      return (res.ok ? await res.json() : null) ?? failOpen;
+      return (res.ok ? await res.json() : null) ?? failOpenValidation(name);
     } catch {
-      return failOpen;
+      return failOpenValidation(name);
     }
   },
   async randomName() {
     try {
       const res = await authenticatedFetch(`/api/random-character`);
-      const data = await res.json();
-      if (res.ok && data) {
-        // Prefer the API's chosen name, to match server logs; else pick a suggestion.
-        if (typeof data.name === "string" && data.name.trim()) return data.name.trim();
-        if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
-          const choice = data.suggestions[Math.floor(Math.random() * data.suggestions.length)];
-          if (typeof choice === "string" && choice.trim()) return choice.trim();
-        }
-      }
-      return DEFAULT_RANDOM_NAME;
+      return pickRandomName(res.ok ? await res.json() : null);
     } catch {
       return DEFAULT_RANDOM_NAME;
     }

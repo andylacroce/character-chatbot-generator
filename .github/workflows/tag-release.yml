@@ -3,11 +3,16 @@ name: Tag release
 # Tags main with v<package.json version> once that version lands. Exists because
 # Claude Code cloud sessions can push branches but not tags (see CLAUDE.md,
 # "Versioning"); GITHUB_TOKEN has no such limit. Idempotent: a push that doesn't
-# bump the version finds the tag already there and does nothing.
+# bump the version finds the tag already there and does nothing. A push event can be
+# missed (it was once), so a schedule and a manual run also re-check; the tag always lands
+# on the commit that introduced the version, however late the run.
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -28,8 +33,9 @@ jobs:
             echo "$version already exists, nothing to do"
             exit 0
           fi
-          title=$(grep -m1 "^## $version " CHANGELOG.md | sed -E 's/^## [^ ]+ — [^ ]+ — //')
+          title=$(grep -m1 "^## $version " CHANGELOG.md | sed -E 's/^## [^ ]+ - [^ ]+ - //')
+          sha=$(git log -1 --format=%H -S"\"version\": \"${version#v}\"" -- package.json)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$version" -m "${title:-$version}"
+          git tag -a "$version" -m "${title:-$version}" "${sha:-HEAD}"
           git push origin "$version"
