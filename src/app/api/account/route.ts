@@ -33,6 +33,12 @@ import { CLEAR_GUEST_COOKIE, getGuestId } from "../../../utils/game/gameGuestIde
 import { logEvent, sanitizeLogMeta } from "../../../utils/logger";
 import { withRoute } from "../../../utils/server/withRoute";
 
+/** Expires Auth.js's session cookie (plain and `__Secure-` names), so the browser drops the deleted account's JWT. */
+const CLEAR_SESSION_COOKIES = [
+  "next-auth.session-token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
+  "__Secure-next-auth.session-token=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
+];
+
 const LIMIT = {
   name: "account",
   max: 5,
@@ -135,6 +141,7 @@ export const DELETE = withRoute(LIMIT, async (req: NextRequest) => {
 
   logEvent("info", "account_deleted", "Account deleted", sanitizeLogMeta({ blobsDeleted }));
   const res = Response.json({ deleted: true });
+  for (const cookie of CLEAR_SESSION_COOKIES) res.headers.append("Set-Cookie", cookie);
   if (clearGuestCookie) res.headers.append("Set-Cookie", CLEAR_GUEST_COOKIE);
   return res;
 });

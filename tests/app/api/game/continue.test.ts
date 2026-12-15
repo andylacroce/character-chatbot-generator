@@ -216,6 +216,24 @@ describe.each(GAMES_UNDER_TEST)("$slug/continue API", (game) => {
     expect(res.json).not.toHaveBeenCalled();
   });
 
+  it("returns 503 at the hard spend cap, without logging a failure", async () => {
+    const { SpendCapError } = require("../../../../src/utils/claude/spendGuard");
+    personaMock.mockRejectedValue(new SpendCapError());
+
+    const res = await next();
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Games are resting for today. Try again tomorrow.",
+    });
+    expect(mockLogEvent).not.toHaveBeenCalledWith(
+      "error",
+      `${prefix}_continue_failed`,
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
   it("returns 500 and logs when round generation fails", async () => {
     personaMock.mockRejectedValue(new Error("Claude is down"));
 
