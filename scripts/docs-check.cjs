@@ -5,7 +5,8 @@ const path = require("node:path");
 // Env vars that are runtime/test internals, not user configuration.
 const ALLOW_ENV = /^(NODE_ENV|CI|JEST_WORKER_ID|VERCEL(_.*)?)$/;
 // Backticked paths that are gitignored build outputs.
-const SKIP_PATH = /^(public\/openapi\.json|docs-generated\/|\.next\/|coverage\/|node_modules\/)/;
+const SKIP_PATH =
+  /(\.generated\.|^(public\/openapi\.json|docs-generated\/|\.next\/|coverage\/|node_modules\/))/;
 const ROOTS = [
   "src",
   "docs",
