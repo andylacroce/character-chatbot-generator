@@ -154,6 +154,9 @@ Kept high-level (this file is public): what changed and why, not exploit-level s
   volume or cost; the per-route rate limiter (`src/utils/server/withRoute.ts`) is the real ceiling. Fully
   closing this would mean requiring login on guest-usable routes (breaking core UX) or real
   session/token infrastructure, an accepted tradeoff.
+- **Mobile sign-in hands the app a long-lived bearer token in its redirect URL** (no revocation, no
+  PKCE code exchange). Accepted for a personal app; redirects are limited to the app's own scheme
+  (plus Expo Go dev hosts outside production). Revisit before a broad public release.
 - **API key comparison is constant-time** (`secureCompare`, `timingSafeEqual` with a same-length dummy on a length mismatch, deliberately not hash-then-compare), since Proxy
   defaults to the Node.js runtime in Next.js 16 (renamed from `middleware.ts`, which was Edge).
 - **`getClientIp()`** trusts the first `x-forwarded-for` entry, correct on Vercel (its edge

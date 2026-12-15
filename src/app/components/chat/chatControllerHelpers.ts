@@ -1,8 +1,6 @@
-import React, { useCallback } from "react";
-import { authenticatedFetch } from "../../../utils/api";
+import React from "react";
 import storage from "../../../utils/storage";
-import { logEvent, sanitizeLogMeta } from "../../../utils/logger";
-import type { Message } from "../../../types/message";
+import { logEvent } from "../../../utils/logger";
 import { STORAGE_KEYS } from "character-chatbot-shared";
 
 /**
@@ -44,42 +42,3 @@ export const profileApiCall = async <T>(label: string, fn: () => Promise<T>): Pr
     }
   }
 };
-
-/** Returns a best-effort logger that posts each chat message to `/api/log-message`. */
-export function useLogMessage(sessionId: string, sessionDatetime: string) {
-  return useCallback(
-    async (message: Message) => {
-      if (!sessionId || !sessionDatetime) return;
-      try {
-        await profileApiCall("Log Message", () =>
-          authenticatedFetch("/api/log-message", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              sender: message.sender,
-              text: message.text,
-              sessionId: sessionId,
-              sessionDatetime: sessionDatetime,
-            }),
-          }).then((res) => {
-            if (!res.ok) throw new Error("Log failed");
-          }),
-        );
-      } catch (error) {
-        if (typeof window !== "undefined") {
-          logEvent(
-            "warn",
-            "client_log_message_failed",
-            "Failed to log message to server",
-            sanitizeLogMeta({
-              error: error instanceof Error ? error.message : String(error),
-              sender: message.sender,
-              sessionId,
-            }),
-          );
-        }
-      }
-    },
-    [sessionId, sessionDatetime],
-  );
-}

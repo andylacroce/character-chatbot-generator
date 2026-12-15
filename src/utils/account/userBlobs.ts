@@ -1,6 +1,6 @@
 /**
  * A signed-in user's own Vercel Blob files: chat troubleshooting logs
- * (app/api/log-message/route.ts) and portraits made only for their characters. Shared by
+ * (written by earlier versions; kept so they can still be deleted) and portraits made only for their characters. Shared by
  * account deletion (app/api/account/route.ts) and clearing chat history (app/api/bots/route.ts).
  *
  * A user's logs live under a per-account prefix (a hash of their user id, since log

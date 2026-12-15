@@ -80,16 +80,13 @@ Drizzle ORM), so both survive across devices and browser sessions:
   only, exactly like a guest's.
 - **Deleting chats**: the Past chats page (web and mobile) can delete one saved chat or clear
   them all, each behind a confirmation (`DELETE /api/bots[?id=]`). That removes the characters,
-  their messages (cascade), and portraits only they used. Clearing all also removes the
-  user's chat logs.
-- **Chat logs**: `/api/log-message` troubleshooting logs never record IP addresses. A signed-in
-  user's logs are filed under a hashed per-account Blob prefix so the deletions above can find
-  them.
+  their messages (cascade), and portraits only they used. Clearing all also removes any
+  chat logs stored by earlier versions.
 - **Account deletion**: signed-in users can delete their own account from the account menu
   (web) or the account screen (mobile). `DELETE /api/account` erases it immediately: the
   `users` row (which cascades to characters, chat history, and game scores), pending
   magic-link tokens, that browser's guest game identity, any Blob portrait only their
-  characters used, and their chat logs. Shared cached portraits and anonymized analytics counts stay.
+  characters used, and any chat logs from earlier versions. Shared cached portraits and anonymized analytics counts stay.
 - **Schema changes**: apply locally with `npm run db:push` (Drizzle Kit) after pulling
   changes to `src/db/schema.ts`. Not part of `npm run ci`, since it mutates external state.
 
