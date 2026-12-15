@@ -29,6 +29,7 @@
 
 import type { NextRequest } from "next/server";
 import {
+  CODE_CHALLENGE_PATTERN,
   isAllowedRedirectUri,
   signMobileAuthState,
 } from "../../../../utils/account/mobileAuthState";
@@ -52,7 +53,8 @@ const LIMIT = {
  *     description: >
  *       Opens the app's own sign-in page for the mobile app: redirects (302) to
  *       /api/auth/signin with a callback through /auth/mobile-auth-complete. Only the
- *       installed app's redirect URI, or an Expo Go dev URI, is accepted.
+ *       installed app's redirect URI, or an Expo Go dev URI, is accepted. Requires a PKCE
+ *       S256 code challenge.
  *     tags: [Auth]
  *     parameters:
  *       - in: query
@@ -60,11 +62,23 @@ const LIMIT = {
  *         required: true
  *         schema:
  *           type: string
+ *       - in: query
+ *         name: code_challenge
+ *         required: true
+ *         description: base64url (no padding) SHA-256 of the app's code verifier
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: code_challenge_method
+ *         required: true
+ *         schema:
+ *           type: string
+ *           enum: [S256]
  *     responses:
  *       302:
  *         description: Redirect to the sign-in page
  *       400:
- *         description: redirect_uri is missing or not an allowed app redirect
+ *         description: redirect_uri is missing or not allowed, or the PKCE challenge is missing or malformed
  *       429:
  *         description: Rate limit exceeded
  */
@@ -74,11 +88,20 @@ export const GET = withRoute(LIMIT, async (req: NextRequest) => {
     return new Response("Invalid redirect_uri", { status: 400 });
   }
 
+  const challenge = req.nextUrl.searchParams.get("code_challenge");
+  if (
+    req.nextUrl.searchParams.get("code_challenge_method") !== "S256" ||
+    !challenge ||
+    !CODE_CHALLENGE_PATTERN.test(challenge)
+  ) {
+    return new Response("Please update the app to sign in.", { status: 400 });
+  }
+
   // NEXTAUTH_URL isn't set in this app's production deployment (web's own sign-in
   // already relies on NextAuth's own host-header inference) — fall back to the same
   // inference here rather than requiring a new env var just for this bridge.
   const nextAuthUrl = process.env.NEXTAUTH_URL || getRequestBaseUrl(req);
-  const state = await signMobileAuthState(redirectUri);
+  const state = await signMobileAuthState(redirectUri, challenge);
   const completeUrl = `${nextAuthUrl}/api/auth/mobile-auth-complete?state=${encodeURIComponent(state)}`;
 
   // NextAuth persists this callbackUrl in its own cookie (or embeds it directly in the

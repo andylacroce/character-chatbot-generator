@@ -225,6 +225,17 @@ export interface RandomCharacterResponse {
  * contract mobile actually calls.
  */
 
+/** POST /api/auth/mobile-token request: the one-time code plus the PKCE code verifier. */
+export interface MobileTokenRequest {
+  code: string;
+  code_verifier: string;
+}
+
+/** POST /api/auth/mobile-token response: the bearer token for `Authorization: Bearer`. */
+export interface MobileTokenResponse {
+  token: string;
+}
+
 /**
  * GET /api/auth/mobile-session response — resolves the caller's bearer token to a
  * display identity (all fields null if not signed in). See

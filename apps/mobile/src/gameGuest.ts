@@ -12,7 +12,7 @@ import { STORAGE_KEYS } from "character-chatbot-shared";
 let cached: Promise<string> | null = null;
 
 /** base64url without padding: 32 bytes -> exactly the 43 characters the backend expects. */
-function toBase64Url(bytes: Uint8Array): string {
+export function toBase64Url(bytes: Uint8Array): string {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   let out = "";
   for (let i = 0; i < bytes.length; i += 3) {
