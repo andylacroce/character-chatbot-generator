@@ -1,7 +1,8 @@
 /**
  * Global daily cap on the `text` tier (Sonnet in production, the only meaningful Claude cost).
  *
- * Usage is counted as weighted tokens (input + 5 x output, roughly Sonnet's price ratio) in a
+ * Usage is counted as weighted tokens (input + 5 x output, roughly Sonnet's price ratio; cache
+ * writes count 1.25x and cache reads 0.05x of an input token, as Sonnet 5.5 bills them) in a
  * per-UTC-day Redis counter when the store is configured (see `server/rateLimitStore.ts`), else
  * per process. Past `DAILY_TEXT_SOFT_LIMIT` the text tier drops to Haiku; past
  * `DAILY_TEXT_HARD_LIMIT` calls throw `SpendCapError` (routes answer 503). Either limit unset
@@ -16,6 +17,8 @@ import { getClaudeModel } from "./claudeModelSelector";
 import { thinkingFor } from "./claudeThinking";
 
 const OUTPUT_WEIGHT = 5;
+const CACHE_WRITE_WEIGHT = 1.25;
+const CACHE_READ_WEIGHT = 0.05;
 const COUNTER_TTL_SECONDS = 2 * 24 * 60 * 60;
 
 /** Thrown when the hard daily limit is reached; routes turn it into a 503. */
@@ -105,9 +108,17 @@ export async function textCallSettings(): Promise<{
 export async function recordTextUsage(usage?: {
   input_tokens?: number;
   output_tokens?: number;
+  cache_creation_input_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
 }): Promise<void> {
   if (!limit("DAILY_TEXT_SOFT_LIMIT") && !limit("DAILY_TEXT_HARD_LIMIT")) return;
-  const weighted = (usage?.input_tokens ?? 0) + OUTPUT_WEIGHT * (usage?.output_tokens ?? 0);
+  // `input_tokens` excludes cached tokens, so they are added back at their own weights.
+  const weighted = Math.round(
+    (usage?.input_tokens ?? 0) +
+      CACHE_WRITE_WEIGHT * (usage?.cache_creation_input_tokens ?? 0) +
+      CACHE_READ_WEIGHT * (usage?.cache_read_input_tokens ?? 0) +
+      OUTPUT_WEIGHT * (usage?.output_tokens ?? 0),
+  );
   if (weighted <= 0) return;
   const key = dayKey();
   const config = getRedisRestConfig();

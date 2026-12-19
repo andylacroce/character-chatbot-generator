@@ -40,6 +40,18 @@ describe("spendGuard", () => {
     }
   });
 
+  it("weights cache writes at 1.25x and cache reads at 0.05x of an input token", async () => {
+    process.env.DAILY_TEXT_HARD_LIMIT = "100";
+    // 10 + 1.25 * 40 + 0.05 * 400 + 5 * 4 = 100 weighted
+    await recordTextUsage({
+      input_tokens: 10,
+      output_tokens: 4,
+      cache_creation_input_tokens: 40,
+      cache_read_input_tokens: 400,
+    });
+    await expect(textCallSettings()).rejects.toBeInstanceOf(SpendCapError);
+  });
+
   it("reads and writes the Redis counter when configured, and fails open on an outage", async () => {
     process.env.DAILY_TEXT_HARD_LIMIT = "10";
     process.env.KV_REST_API_URL = "https://redis.test";
