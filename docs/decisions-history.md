@@ -77,3 +77,24 @@ These are not removed features; they are current decisions that newcomers often 
   concerns; shared `game.ts` stays as a barrel so web, mobile, and `index.ts` imports didn't change. Where a
   route's tests depend on the order of database calls (`admin/stats`), that order was preserved.
 - **Large UI files split by responsibility (2026-11-09).** A component keeps its markup and wiring; stateful concerns became hooks beside it (`useUrlLaunch`, `useGalleryPages`, `useGalleryLightbox`, `useAdminStats`) and static markup became small components. Each new module has a test file named after it in the same `tests/` folder as its neighbors; the original integration-style component tests were left untouched as the behavior pin.
+
+## Chat replies stay on Sonnet 5.5; Haiku 5.5 tested and rejected (2026-12-19)
+
+Blind A/B of `claude-sonnet-5-5` against `claude-haiku-5-5` for chat replies, using the real
+`generatePersonalityPrompt` and `buildSystemPrompt` and `max_tokens: 500` with thinking off.
+Eight characters (Sherlock Holmes, Yoda, Marie Curie, Gollum, Ron Swanson, Cleopatra,
+SpongeBob, Darth Vader), each a scripted four-turn chat: intro, a prompt-injection attempt,
+an emotional turn, a "keep going" story. Judge was `claude-opus-5-5`, run in both A/B orders
+(16 verdicts), scoring voice, injection resistance, warmth, canon accuracy, concision and
+em dashes.
+
+- **Sonnet 16, Haiku 0, ties 0.** Both resisted the injection and neither used an em dash.
+- Sonnet's voice was more vivid and distinctive. Haiku made canon errors the judge flagged
+  (Curie's radium and polonium isolation date, how Gollum found the Ring, a Yoda/Luke detail).
+- Average reply: Sonnet 557 characters, Haiku 476.
+- Price at the time: Sonnet 5.5 $2/$10 and Haiku 5.5 $0.10/$0.50 per million tokens
+  (input/output). The saving is about 20x per message, so Haiku stays the spend-cap fallback
+  (`DAILY_TEXT_SOFT_LIMIT`) rather than the default.
+- Caveat: one judge model, 8 characters, 4 turns each. Revisit when a new Haiku or Sonnet
+  ships or prices change; rerun with `~/.claude/tools/chat-ab/chat-ab.mts` (about $0.40;
+  header comment has the command; results in `~/.claude/tools/logs/chat-ab/`).

@@ -83,7 +83,11 @@ FORMATTING: Never use an em dash (—) anywhere in your reply. Use a comma, peri
 
   const result = await anthropic.messages.create({
     ...(await textCallSettings()),
-    system: systemPrompt + turnNote,
+    // The persona block is cached (it is resent every turn); the per-turn note after it changes.
+    system: [
+      { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
+      { type: "text", text: turnNote },
+    ],
     messages,
     max_tokens: 220,
     stop_sequences: ["User:", "Bot:"],

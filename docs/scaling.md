@@ -21,7 +21,7 @@ re-checked. This is a menu of options ordered by value, not a commitment.
 ## What costs money, in order
 
 1. **Chat and game replies on Sonnet** (`claude-sonnet-5-5` in production, `src/utils/claude/claudeModelSelector.ts`).
-   Every chat message, and every game clue question, is one Sonnet call plus, usually, one text-to-speech call. This dwarfs everything
+   Every chat message, and every game clue question, is one Sonnet call plus, usually, one text-to-speech call. Chat and game clue replies use automatic prompt caching (the persona and history are resent each turn; cache reads cost 0.05x input on Sonnet 5.5). A typical reply costs about half a cent in tokens ($2/$10 per million); Studio TTS voices can cost as much per reply, so compare both in billing before optimizing Claude spend. It has been the biggest line, ahead of everything
    else. Levers, cheapest first:
    - Per-IP limits exist (chat is 10 per minute per IP), and a global daily spend cap is built
      (`DAILY_TEXT_SOFT_LIMIT` / `DAILY_TEXT_HARD_LIMIT`; see "A global spend cap" below).
@@ -54,7 +54,7 @@ exhausted the code fails open (limits stop applying), so alert on `claim_store_f
 Built (`src/utils/claude/spendGuard.ts`). Only `text`-tier calls are counted (Sonnet in production; past
 the soft limit the same calls run on Haiku and are still counted at Sonnet weights). `text-simple`
 Haiku calls are not metered. Each chat and game reply adds its weighted tokens (input + 5 x output,
-from the response's `usage`) to a Redis counter keyed by UTC day. Past `DAILY_TEXT_SOFT_LIMIT` the tier
+from the response's `usage`; prompt-cache writes count 1.25x and reads 0.05x of an input token) to a Redis counter keyed by UTC day. Past `DAILY_TEXT_SOFT_LIMIT` the tier
 switches to Haiku (`spend_cap_soft` warn log); past `DAILY_TEXT_HARD_LIMIT` `/api/chat` and game clue
 replies return 503 (`spend_cap_hard` error log, once per instance per day, so alert on its existence), and the apps show a "resting for today"
 message without retrying. Guesses, give-up and round starts keep working. Both limits are unset by

@@ -13,7 +13,7 @@ paths:
 A ceiling on the `text` tier (Sonnet in production: chat replies and game clue replies), the app's only
 meaningful Claude cost.
 
-- **How it counts.** After each `text` call, `recordTextUsage` adds `input_tokens + 5 x output_tokens`
+- **How it counts.** After each `text` call, `recordTextUsage` adds `input_tokens + 1.25 x cache_creation_input_tokens + 0.05 x cache_read_input_tokens + 5 x output_tokens`
   (weighted tokens; the 5 approximates Sonnet's output/input price ratio) to a Redis counter
   `spend:text:<UTC date>` (2 day TTL). Without Redis it is a per-process map. Streamed chat sums the
   `message_start`/`message_delta` usage; non-streamed calls read `response.usage`. Calls downgraded to

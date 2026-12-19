@@ -2,6 +2,10 @@
 
 This changelog reads as curated highlights of what shipped and why, not an exhaustive commit-by-commit log — routine dependency bumps, formatting/lint fixes, and small iterative churn are omitted or collapsed. Dates are calendar dates commits landed. Starting 2026-09-22, a git tag (`vX.Y.Z`, matching `package.json`) marks each shipped entry below — see CLAUDE.md's "Versioning" section for the convention. Entries before that date predate tagging and have none.
 
+## v0.34.0 - 2026-12-19 - Prompt caching for chat and game replies
+
+- Chat replies and game clue replies now reuse the cached persona and history between turns, so repeat turns in a conversation cost much less on Sonnet. The daily spend cap counts cached tokens at their real weights. A blind test of Haiku against Sonnet for chat favored Sonnet 16 to 0, so chat stays on Sonnet (see `docs/decisions-history.md`).
+
 ## v0.33.3 - 2026-12-15 - Local dev sign-in
 
 - Under `next dev` the sign-in page offers a no-real-login option (any email), so the web app and the mobile app in Expo Go can be tested end to end without Google. Not available in production.
