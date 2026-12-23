@@ -88,7 +88,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
-    "eslint-plugin-jsdoc": "^65.8.7",
+    "eslint-plugin-jsdoc": "^65.8.8",
     "eslint-plugin-regexp": "^3.3.3",
     "eslint-plugin-security": "^4.2.1",
     "express": "^5.2.1",
