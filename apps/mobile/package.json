@@ -34,7 +34,7 @@
   },
   "devDependencies": {
     "@react-native/jest-preset": "^0.88.0",
-    "@testing-library/react-native": "^14.1.1",
+    "@testing-library/react-native": "^14.2.0",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.4",
     "eslint": "^10.17.0",
